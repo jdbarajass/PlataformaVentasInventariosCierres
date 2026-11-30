@@ -28,13 +28,16 @@ const badgeVariants = cva(
   }
 )
 
+// <span> y no <div>: el badge va muchas veces dentro de un <p> (ej. la talla en
+// Ventas del Día) y un <div> ahí es HTML inválido (aviso de hidratación de
+// React). Se ve igual porque la clase ya es inline-flex.
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends React.HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof badgeVariants> {}
 
 function Badge({ className, variant, ...props }: BadgeProps) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span className={cn(badgeVariants({ variant }), className)} {...props} />
   )
 }
 

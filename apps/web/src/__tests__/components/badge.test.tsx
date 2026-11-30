@@ -24,6 +24,11 @@ describe('Badge Component', () => {
     expect(screen.getByText('Outline')).toHaveClass('border')
   })
 
+  it('es un <span> para poder ir dentro de un <p> sin HTML inválido', () => {
+    render(<p><Badge>Talla</Badge></p>)
+    expect(screen.getByText('Talla').tagName).toBe('SPAN')
+  })
+
   it('accepts custom className', () => {
     render(<Badge className="custom-class">Custom</Badge>)
     expect(screen.getByText('Custom')).toHaveClass('custom-class')
