@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
-  Calendar, Search, Plus, Trash2, Loader2, Receipt, Pencil, X, CheckCircle2, Download,
+  Calendar, Search, Plus, Trash2, Loader2, Receipt, Pencil, X, CheckCircle2, Download, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,7 +19,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { EXPENSE_CATEGORIES } from '@/lib/expense-categories'
 import { cajaPorMetodo } from '@/lib/finance/caja-por-metodo'
 import { utilityExpenseCents, fixedMonthlyTotalCents, expenseCategoryNote, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
-import { bogotaDateStr, bogotaDayRange, formatBogotaTime } from '@/lib/bogota-time'
+import { bogotaDateStr, bogotaDayRange, formatBogotaTime, shiftDateStr, formatBogotaDateLong } from '@/lib/bogota-time'
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
@@ -936,9 +936,22 @@ function VentasDiaContent() {
   // el <input type="date"> se oculta durante la exportación (su valor lo
   // dibuja el navegador con su propio widget nativo, que html2canvas no
   // puede rasterizar).
-  const formattedDateLong = new Date(`${date}T12:00:00`).toLocaleDateString('es-CO', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  })
+  // Con el día de la semana y siempre en hora de Bogotá (lib/bogota-time.ts).
+  const formattedDateLong = formatBogotaDateLong(date)
+
+  // Flechas de día anterior / siguiente: corren la fecha del calendario sin
+  // pasar por la hora del equipo (shiftDateStr), así no se saltan ni repiten
+  // días de noche. Si el campo quedó a medio escribir, parten de la fecha que
+  // se está mostrando. Varios clics seguidos solo consultan el día final
+  // (la fecha se asienta medio segundo después, useDebouncedValue).
+  const todayStr = bogotaDateStr(new Date())
+  const baseDate = shiftDateStr(dateInput, 0) ? dateInput : date
+  const prevDate = shiftDateStr(baseDate, -1)
+  const nextDate = shiftDateStr(baseDate, 1)
+  // Mañana todavía no tiene ventas: no se deja pasar de hoy.
+  const canGoNext = !!nextDate && nextDate <= todayStr
+  // Mientras se asienta la fecha, el título dice el día que se va a ver.
+  const dateSettling = dateInput !== date
 
   return (
     <div className="space-y-6 sm:space-y-8" ref={captureRef}>
@@ -967,13 +980,40 @@ function VentasDiaContent() {
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Ventas del Día</h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Ver, editar y cancelar ventas de mostrador por fecha · {formattedDateLong}
+            Ver, editar y cancelar ventas de mostrador por fecha ·{' '}
+            {dateSettling && shiftDateStr(dateInput, 0) ? (
+              <span className="text-muted-foreground">cargando {formatBogotaDateLong(dateInput)}…</span>
+            ) : (
+              <span className="font-medium text-foreground">{formattedDateLong}</span>
+            )}
           </p>
         </div>
         {!exportMode && (
           <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
             <Calendar className="h-4 w-4 text-muted-foreground" />
-            <Input type="date" value={dateInput} onChange={(e) => setDateInput(e.target.value)} aria-label="Fecha" className="w-auto rounded-lg touch:h-11 max-lg:min-w-[9rem] max-lg:flex-1" />
+            <Button
+              variant="outline"
+              size="icon"
+              className="shrink-0 rounded-lg touch:h-11 touch:w-11"
+              onClick={() => prevDate && setDateInput(prevDate)}
+              disabled={!prevDate}
+              aria-label={prevDate ? `Día anterior: ${formatBogotaDateLong(prevDate)}` : 'Día anterior'}
+              title={prevDate ? `Día anterior: ${formatBogotaDateLong(prevDate)}` : 'Día anterior'}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Input type="date" value={dateInput} max={todayStr} onChange={(e) => setDateInput(e.target.value)} aria-label="Fecha" className="w-auto rounded-lg touch:h-11 max-lg:min-w-[9rem] max-lg:flex-1" />
+            <Button
+              variant="outline"
+              size="icon"
+              className="shrink-0 rounded-lg touch:h-11 touch:w-11"
+              onClick={() => canGoNext && nextDate && setDateInput(nextDate)}
+              disabled={!canGoNext}
+              aria-label={canGoNext && nextDate ? `Día siguiente: ${formatBogotaDateLong(nextDate)}` : 'Día siguiente (ya estás en hoy)'}
+              title={canGoNext && nextDate ? `Día siguiente: ${formatBogotaDateLong(nextDate)}` : 'Ya estás en hoy'}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
             <select
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}

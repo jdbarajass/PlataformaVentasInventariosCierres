@@ -79,3 +79,28 @@ export function bogotaMonthRange(year: number, month: number): { from: string; t
   }
   return { from: firstDayISO(year, month), to: firstDayISO(year, month + 1) }
 }
+
+// Corre una fecha YYYY-MM-DD `days` días (negativo = hacia atrás) — flechas de
+// día anterior / siguiente de Ventas del Día. Es aritmética de calendario pura
+// en UTC (Date.UTC + toISOString), sin pasar por la zona horaria del navegador:
+// `new Date('2026-11-29')` y `setDate()` usan la hora local del equipo y
+// pueden saltar o repetir un día. Si el texto no es una fecha válida devuelve null.
+export function shiftDateStr(dateStr: string, days: number): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr)
+  if (!m) return null
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const t = new Date(Date.UTC(y, mo - 1, d))
+  // 2026-02-31 no existe: Date.UTC lo pasaría a marzo sin avisar.
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null
+  t.setUTCDate(t.getUTCDate() + days)
+  return t.toISOString().slice(0, 10)
+}
+
+// "domingo, 29 de noviembre de 2026" para una fecha YYYY-MM-DD, siempre en
+// hora de Bogotá (mediodía, lejos de la medianoche, con offset explícito).
+export function formatBogotaDateLong(dateStr: string): string {
+  if (!shiftDateStr(dateStr, 0)) return dateStr
+  return new Date(`${dateStr}T12:00:00-05:00`).toLocaleDateString('es-CO', {
+    timeZone: BOGOTA_TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  })
+}
