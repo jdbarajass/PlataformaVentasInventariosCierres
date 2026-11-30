@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth-context'
 import { AdminAuthorizationDialog } from '@/components/admin/admin-authorization-dialog'
 import { useToast } from '@/components/ui/use-toast'
 import { EXPENSE_CATEGORIES } from '@/lib/expense-categories'
+import { cajaPorMetodo } from '@/lib/finance/caja-por-metodo'
 import { utilityExpenseCents, fixedMonthlyTotalCents, expenseCategoryNote, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
 import { bogotaDateStr, bogotaDayRange, formatBogotaTime } from '@/lib/bogota-time'
 import { useLatestRequest } from '@/lib/use-latest-request'
@@ -437,6 +438,15 @@ function VentasDiaContent() {
     })
     return acc
   }, {})
+  // Mismo resumen con los gastos del día descontados de la cuenta de donde
+  // salieron (lib/finance/caja-por-metodo.ts): "Deberías tener" debajo de cada
+  // chip para no buscar el faltante al contar en el cierre. Hasta que carguen
+  // las cuentas no se sabe a qué método va cada gasto, así que no se descuenta.
+  const cajaDia = cajaPorMetodo(revenueByMethod, accounts.length > 0 ? expenses : [], accounts)
+  const cajaLabel = (key: string) =>
+    key.startsWith('cuenta:')
+      ? accounts.find((a) => a.id === key.slice('cuenta:'.length))?.name || 'Otra cuenta'
+      : methodLabels[key as PaymentSplit['method']] || accounts.find((a) => a.payment_method === key)?.name || key
 
   const methodSummary = (sale: Sale) => {
     if (!sale.payments || sale.payments.length === 0) return '—'
@@ -1039,16 +1049,37 @@ function VentasDiaContent() {
           de resumen, igual de "arriba" que pidió el usuario. */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
         <span className="text-sm font-medium text-muted-foreground">Por método de pago:</span>
-        {Object.keys(revenueByMethod).length === 0 ? (
+        {cajaDia.rows.length === 0 ? (
           <span className="text-sm text-muted-foreground">Sin pagos registrados este día.</span>
         ) : (
-          Object.entries(revenueByMethod)
-            .sort((a, b) => b[1] - a[1])
-            .map(([method, cents]) => (
-              <span key={method} className="rounded-lg border px-3 py-1 text-sm">
-                {methodLabels[method as PaymentSplit['method']] || method}: <span className="font-medium">{formatPrice(cents)}</span>
+          // Si salió un gasto de esa cuenta, debajo va en rojo el gasto y lo que
+          // debería quedar (ingresos − gastos, con su 4x1000). Sin gastos, igual que antes.
+          cajaDia.rows.map((r) => (
+            <div key={r.key} className="flex flex-col rounded-lg border px-3 py-1 text-sm">
+              <span>
+                {cajaLabel(r.key)}: <span className="font-medium tabular-nums">{formatPrice(r.ingresosCents)}</span>
               </span>
-            ))
+              {r.gastosCents > 0 && (
+                <span className="mt-1 rounded-md bg-red-500/10 px-2 py-0.5 text-xs text-red-700 dark:text-red-400">
+                  <span className="block">Gastos −{formatPrice(r.gastosCents)}</span>
+                  {/* Sin ventas por ese método el gasto salió del saldo que ya
+                      tenía la cuenta: no hay un "deberías tener" del día. */}
+                  {r.ingresosCents > 0 && (
+                    <span className="block font-semibold">
+                      {r.quedaCents >= 0
+                        ? <>{r.key === 'cash' ? 'Deberías tener en caja' : 'Deberías tener'}: <span className="tabular-nums">{formatPrice(r.quedaCents)}</span></>
+                        : <>Salió más de lo que entró: <span className="tabular-nums">−{formatPrice(-r.quedaCents)}</span></>}
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
+          ))
+        )}
+        {cajaDia.gastosSinCuentaCents > 0 && (
+          <span className="text-xs text-muted-foreground">
+            Gastos sin cuenta: {formatPrice(cajaDia.gastosSinCuentaCents)} (no se descuentan de ninguna cuenta)
+          </span>
         )}
       </div>
 
