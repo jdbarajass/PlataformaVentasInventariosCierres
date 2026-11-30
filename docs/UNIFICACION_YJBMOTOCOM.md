@@ -3299,3 +3299,16 @@ guarda ese como antes. Sin migración.
 $85.000, 35%, tallas XS-2XL en 0, códigos `1504004011`-`1504004016`), por API con las mismas funciones de Ingresar.
 `scripts/crear-producto-con-tallas.sql` quedó al día con la regla actual (mínimo por talla de la 00071/00072 y % de la
 00069/00070) para crear productos desde el SQL Editor.
+
+## 109. CASCO SHAFT 556 y corrección de "SHATF" a "SHAFT" (2026-11-30)
+
+Pedido del usuario: crear **CASCO SHAFT 556** con costo $242.600, todas las tallas en 0, solo en YJBMOTOCOM.
+- Creado por API con la regla de Inventario → Ingresar (multi-talla): serial 46, Cascos, código de familia
+  `11 06 046 01` + talla (`1106046011`-`1106046016`, XS-2XL), sin publicar, costo en cada talla, mínimo 0 en XS y 2 en
+  las demás, 35% de precio mínimo al cliente.
+- Precio: costo / 0,7 redondeado hacia arriba a $1.000 = **$347.000** (regla que dio el usuario; es la misma con la que
+  están los demás cascos. `/api/pos/min-price` redondea a $500 para el mínimo "margen 30%", que aquí da $347.000 igual).
+- Los 11 cascos vivos escritos "SHATF" pasaron a "SHAFT" (solo `products.title`). Las ventas viejas conservan su copia
+  del nombre (`order_items.product_title`) por diseño; slugs y productos borrados sin tocar. Ningún código dependía del
+  texto "SHATF".
+

@@ -464,6 +464,15 @@ Detalle, pruebas y plan en `docs/AUDITORIA_VENTAS_INVENTARIO_2026-10.md`. Nada d
 
 ## Resueltos
 
+- **CASCO SHAFT 556 y nombres SHATF corregidos (2026-11-30):** creado en YJBMOTOCOM por Claude por API con las mismas
+  funciones de Ingresar: serial **46**, categoría Cascos, costo $242.600, precio $347.000 (costo / 0,7 = $346.571,
+  redondeado hacia arriba a $1.000, regla del usuario), 35% de precio mínimo al cliente, sin publicar, tallas XS-2XL en 0
+  con códigos `1106046011`-`1106046016` (mínimo 0 en XS y 2 en las demás). Solo YJBMOTOCOM (decisión del usuario). Por
+  pedido del usuario se corrigió "SHATF" → "SHAFT" en los 11 cascos vivos (502, 504, 526, 560, 562, 584, 596, MX360,
+  PRO 615, PRO 609 VENOM, PRO MX400). No se tocaron: los slugs (no se ven, los cascos están sin publicar), los
+  productos borrados ni el nombre guardado en las ventas viejas (`order_items.product_title`, historial a propósito).
+  Falta cargarle unidades por Inventario → Ingresar.
+
 - **GUANTE MAD MOTOR IMPERMEABLE (2026-11-28):** creado en YJBMOTOCOM por Claude por API (llave de servicio del nuevo
   `apps/web/.env.local` del PC de la casa, copiada de Vercel), con las mismas funciones de Ingresar
   (`generarSiguienteSerial`, `generarCodigoBarrasAuto`): serial **45**, categoría Guantes, costo $45.000, precio
