@@ -12,6 +12,7 @@ import { bogotaDateStr, bogotaDayRange } from '@/lib/bogota-time'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useAuth } from '@/lib/auth-context'
 import { DailyClosure, Inserts } from '@/types/database'
+import { cajaPorMetodo } from '@/lib/finance/caja-por-metodo'
 
 const methodLabels: Record<string, string> = {
   cash: 'Efectivo', transfer: 'Transferencia', wallet: 'Billetera',
@@ -62,6 +63,10 @@ export default function DailyClosuresPage() {
   const { session } = useAuth()
   const [expectedTotal, setExpectedTotal] = useState<number | null>(null)
   const [expectedByMethod, setExpectedByMethod] = useState<Record<string, number>>({})
+  // Gastos del día que salieron de la cuenta de efectivo (con la misma regla
+  // de Ventas del Día, lib/finance/caja-por-metodo.ts): se restan del
+  // efectivo esperado, porque esa plata ya no está en la caja al contar.
+  const [cashExpenses, setCashExpenses] = useState(0)
   const [loadingExpected, setLoadingExpected] = useState(false)
   // Fecha con la que se calcula el esperado: se asienta medio segundo después
   // de dejar de digitar. Mientras no coincida con la del formulario (o se
@@ -69,7 +74,12 @@ export default function DailyClosuresPage() {
   // muestra "Calculando…" y no se deja guardar, porque el cierre guarda una
   // foto del efectivo esperado (cash_expected_cents).
   const expectedDate = useDebouncedValue(formData.date)
-  const expectedPending = loadingExpected || expectedDate !== formData.date
+  // false si la última consulta falló: no se deja guardar con un esperado viejo.
+  const [expectedLoaded, setExpectedLoaded] = useState(false)
+  const expectedPending = loadingExpected || !expectedLoaded || expectedDate !== formData.date
+  // Efectivo que debería haber en la caja: ventas en efectivo − gastos pagados en efectivo.
+  const cashSales = expectedByMethod.cash ?? 0
+  const cashExpected = cashSales - cashExpenses
 
   useEffect(() => {
     fetchClosures()
@@ -83,13 +93,19 @@ export default function DailyClosuresPage() {
     const fetchExpected = async () => {
       if (!showForm || !session?.access_token) return
       setLoadingExpected(true)
+      setExpectedLoaded(false)
       try {
         const { from, to } = bogotaDayRange(expectedDate)
-        const res = await fetch(`/api/pos/sales?from=${from}&to=${to}`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        })
-        if (!res.ok) return
-        const { data } = await res.json()
+        const headers = { Authorization: `Bearer ${session.access_token}` }
+        const [res, resExp, resAcc] = await Promise.all([
+          fetch(`/api/pos/sales?from=${from}&to=${to}`, { headers }),
+          fetch(`/api/operating-expenses?from=${expectedDate}&to=${expectedDate}`, { headers }),
+          fetch('/api/accounts', { headers }),
+        ])
+        // Sin gastos o cuentas no se puede saber cuánto efectivo salió: mejor
+        // no dejar guardar que guardar un esperado sin descontarlos.
+        if (!res.ok || !resExp.ok || !resAcc.ok) return
+        const [{ data }, { data: expenses }, { data: accounts }] = await Promise.all([res.json(), resExp.json(), resAcc.json()])
         if (cancelled) return
         const sales = (data || []).filter((s: any) => s.status !== 'cancelled')
         const total = sales.reduce((sum: number, s: any) => sum + s.total_cents, 0)
@@ -99,8 +115,11 @@ export default function DailyClosuresPage() {
             byMethod[p.method] = (byMethod[p.method] || 0) + p.amount_cents
           })
         })
+        const caja = cajaPorMetodo(byMethod, expenses || [], accounts || [])
         setExpectedTotal(total)
         setExpectedByMethod(byMethod)
+        setCashExpenses(caja.rows.find((r) => r.key === 'cash')?.gastosCents ?? 0)
+        setExpectedLoaded(true)
       } catch (error) {
         console.error('Error fetching expected total:', error)
       } finally {
@@ -146,7 +165,7 @@ export default function DailyClosuresPage() {
 
     // Foto de lo esperado en el momento de registrar el cierre, para poder
     // comparar el conteo físico contra lo que el sistema calculó ese día.
-    const cashExpected = expectedByMethod.cash ?? 0
+    // (cashExpected ya descuenta los gastos pagados en efectivo ese día.)
     const cashDifference = cash - cashExpected
 
     const insertData: Inserts<'daily_closures'> = {
@@ -245,7 +264,11 @@ export default function DailyClosuresPage() {
                 día — para reconciliar el conteo manual, no reemplazarlo. */}
             <div className="mb-4 rounded-xl border border-dashed bg-muted/30 p-4">
               <p className="text-sm font-medium">Total esperado según Ventas de mostrador</p>
-              {expectedPending ? (
+              {!loadingExpected && !expectedLoaded && expectedDate === formData.date ? (
+                <p className="mt-1 text-sm text-red-600">
+                  No se pudo calcular lo esperado (ventas, gastos o cuentas). Cierra el formulario y ábrelo de nuevo.
+                </p>
+              ) : expectedPending ? (
                 <p className="mt-1 text-sm text-muted-foreground">Calculando…</p>
               ) : expectedTotal !== null ? (
                 <>
@@ -256,6 +279,14 @@ export default function DailyClosuresPage() {
                         .map(([m, cents]) => `${methodLabels[m] || m}: ${formatPrice(cents)}`)
                         .join(' · ')}
                     </p>
+                  )}
+                  {cashExpenses > 0 && (
+                    <div className="mt-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
+                      <p className="text-xs">
+                        Ventas en efectivo {formatPrice(cashSales)} − gastos pagados en efectivo {formatPrice(cashExpenses)}
+                      </p>
+                      <p className="font-semibold">Efectivo esperado en caja: {cashExpected < 0 ? '−' : ''}{formatPrice(Math.abs(cashExpected))}</p>
+                    </div>
                   )}
                 </>
               ) : (
@@ -291,7 +322,7 @@ export default function DailyClosuresPage() {
                   {formData.cash_amount && (
                     <CashDifferenceHint
                       counted={parseInt(formData.cash_amount || '0') * 100}
-                      expected={expectedByMethod.cash ?? 0}
+                      expected={cashExpected}
                     />
                   )}
                 </div>

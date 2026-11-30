@@ -10,8 +10,9 @@ const closureSchema = z.object({
   // Foto de lo que el sistema esperaba ese día (Ventas de mostrador),
   // tomada por el cliente al momento de registrar el cierre. Opcional: si
   // no llega (ej. un cliente viejo sin actualizar), simplemente no hay
-  // diferencia que calcular.
-  cash_expected_cents: z.number().int().min(0).optional().nullable(),
+  // diferencia que calcular. Ya descuenta los gastos pagados en efectivo ese
+  // día, así que puede ser negativo si un gasto se pagó con la base de la caja.
+  cash_expected_cents: z.number().int().optional().nullable(),
   card_amount_cents: z.number().int().min(0).default(0),
   transfer_amount_cents: z.number().int().min(0).default(0),
   wallet_amount_cents: z.number().int().min(0).default(0),
