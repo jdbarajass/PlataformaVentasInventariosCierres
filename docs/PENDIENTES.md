@@ -159,6 +159,17 @@ como operativo hasta el push.
   nombre nuevo.
 - [ ] YBMOTOCOM: replicar y correr después de la 00063.
 
+## 00g. Gastos en Ventas del Día y en Cierres (2026-11-30) — las dos tiendas, sin migración
+
+- Ventas del Día → "Por método de pago": si salió un gasto de esa cuenta (con su 4x1000), debajo va en rojo el
+  gasto y "Deberías tener (en caja)" = ingresos − gastos (`lib/finance/caja-por-metodo.ts`).
+- Cierres: el efectivo esperado ahora es ventas en efectivo − gastos pagados en efectivo (antes marcaba un faltante
+  falso). Solo cambia los cierres nuevos; los ya guardados conservan su esperado.
+- `Badge` pasa a `<span>` (quitaba un aviso de HTML inválido en Ventas del Día).
+- Probado en local con datos reales del 14-nov (solo lectura): Nequi $470.000 − $152.382 = $317.618; efectivo
+  $420.000 − $60.000 = $360.000, y en Cierres $360.000 contados "cuadra exacto". 296/296 pruebas y `next build` OK.
+- [ ] Las dos: revisar en vivo un día con gasto en efectivo (Ventas del Día y Nuevo Arqueo).
+
 ## 00f. Verificación final de los cambios del 2026-11-27 (las dos tiendas)
 
 - Código igual en las dos tiendas (solo difieren `brand.ts`, FAQ, Términos, Privacidad, el contacto de `schema.sql`,
