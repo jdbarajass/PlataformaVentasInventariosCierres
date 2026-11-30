@@ -4,12 +4,39 @@
 > inicio de cada sesión y la recuerda. Cuando algo se resuelva, se marca como
 > hecho (con fecha) en la sección de abajo, en vez de borrarlo.
 >
-> Última revisión: 2026-11-28.
+> Última revisión: 2026-11-30.
 >
 > **Regla del usuario (2026-11-09):** lo de YBMOTOCOM (Vercel sin publicar, migraciones de la sección 1,
 > `CRON_SECRET`) se recuerda en cada sesión y al cerrar cada tarea **hasta que el usuario lo confirme con
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
+
+## ⚠️ El costo de los productos se puede leer por fuera de la app (2026-11-30) — las dos tiendas, PRÓXIMA MODIFICACIÓN
+
+Pedido del usuario (2026-11-30): **recordarlo para hacerlo en una próxima modificación.** En pantalla el vendedor no ve
+el costo (Productos, Inventario, Registrar Venta, Ventas del Día, Calculadora y Excel de ventas lo esconden), pero:
+1. **Cualquier persona, sin iniciar sesión:** con la llave pública de Supabase (va dentro de la página) se lee
+   `products.cost_cents` y `product_variants.cost_cents` de lo **publicado** (RLS 00004/00010 filtra filas, no
+   columnas). Probado el 2026-11-30 en YJBMOTOCOM: respondió 200 con costos reales. Además `GET /api/products/[id]`
+   es pública y devuelve `cost_cents`. **Es lo más grave.**
+2. **Vendedor con F12 (pestaña Red):** el costo viaja en `GET /api/products` y en los datos de Registrar Venta.
+3. **Vendedor desde la consola con su sesión:** la política "Admins and sellers can manage products/variants"
+   (`FOR ALL`) le deja leer el costo de **todo** (también lo no publicado) y, según las migraciones, también
+   **modificar** productos directo en la base sin pasar por la app (no probado en vivo).
+4. `/api/pos/min-price` (costo / 0,7 redondeado a $500) deja deducir el costo con unos $350 de diferencia. **Es a
+   propósito** (el vendedor necesita saber hasta dónde bajar); no se cambia.
+
+Cómo cerrarlo (no se ha tocado nada):
+- [ ] Migración: quitar a `anon` y `authenticated` el permiso de leer `cost_cents` (permisos por columna) en
+  `products` y `product_variants`; revisar también `order_items.cost_cents`.
+- [ ] Pantallas del admin que leen el costo directo de Supabase (`admin/inventario/page.tsx`, `admin/productos/page.tsx`,
+  `admin/calculadora`, Ventas, Ventas del Día…) → pedirlo por API con revisión de rol (llave de servicio).
+- [ ] `GET /api/products` y `GET /api/products/[id]`: no mandar `cost_cents` a quien no sea admin.
+- [ ] Cambiar el `FOR ALL` del vendedor en productos/tallas para que solo pueda escribir por la app (las rutas de la API).
+- [ ] Revisar que nada del vendedor se rompa: Registrar Venta (el costo de la venta lo debe poner la base, no el
+  navegador), Cambios, Préstamos, Ingresar. Probar con un usuario admin y uno vendedor, y repetir la prueba con la
+  llave pública (debe dar error de permiso).
+- [ ] YBMOTOCOM: misma migración y mismo código.
 
 ## Ingresar: el % del precio mínimo al cliente quedaba "Sin definir" (2026-11-28) — subido en las dos tiendas
 
@@ -258,8 +285,8 @@ Cambio del 2026-11-26 (unificación sección 107): precios por % en Catálogo �
   `en_35 = 239`; verificado también por API: los 239 en 35). YBMOTOCOM no se tocó (verificado).
 - [ ] YJBMOTOCOM: revisar en vivo Catálogo → Productos (admin y vendedor) e Inventario → Ingresar después del push.
 - [x] YBMOTOCOM: 00069 corrida el 2026-11-25 (allá no va la 00070; el % se elige por producto).
-- Pendiente en las dos: el costo todavía le llega al vendedor por `GET /api/products`, `GET /api/products/[id]`
-  (pública) y consultas directas a Supabase (RLS). Cerrarlo implica tocar Inventario y permisos de columnas.
+- Pendiente en las dos: el costo todavía le llega al vendedor (y a cualquiera) — ver la sección "⚠️ El costo de los
+  productos se puede leer por fuera de la app" al principio.
 
 ## 00. ⚠️ Migración `00063_gmf_payments_transfers.sql` (4x1000 en abonos, transferencias y préstamos; fecha del abono) — falta YBMOTOCOM
 
