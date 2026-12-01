@@ -3398,3 +3398,22 @@ carrito: `addToCart` sumaba la unidad a la línea con la misma clave aunque su c
 mano; ahora busca una línea del mismo producto/talla **y** con la misma marca, y si la clave ya está ocupada crea
 otra. Hallazgo viejo sin riesgo: queda una versión de 4 parámetros de `create_pos_sale` desde la 00027, sin uso y
 cerrada por la 00065 (ver `docs/PENDIENTES.md`).
+
+## 112. CASCO ICH pasa a CASCO ICH 501 y se crea CASCO ICH 451 (2026-12-01)
+
+Pedido del usuario: llegó otra referencia del mismo casco, así que el "CASCO ICH" que había pasa a llamarse
+**CASCO ICH 501** y se crea **CASCO ICH 451** con todas las tallas en 0. Solo en YJBMOTOCOM (datos, sin código).
+- **CASCO ICH 501** (era "CASCO ICH", serial 41): cambió el nombre (`products.title`; la dirección interna/slug y los
+  códigos `1106045011`-`016` no cambian) y el **costo pasó de $95.000 a $90.000** (lo indicó el usuario) en el producto
+  y en sus 6 tallas. Precio $140.000 y unidades (6) sin cambio. Las ventas viejas conservan su copia del nombre
+  ("CASCO ICH") por diseño.
+- **CASCO ICH 451** (nuevo): por script con las mismas funciones de Inventario → Ingresar (multi-talla), importadas de
+  `lib/inventario-barcode.ts`: serial **47**, Cascos, código de familia `11 06 047 01` + talla (`1106047011`-`016`,
+  XS-2XL), sin publicar, 0 unidades, costo $107.000 en cada talla, mínimo 0 en XS y 2 en las demás, 35% de precio
+  mínimo al cliente. Precio **$153.000** = costo ÷ 0,7 redondeado arriba a $1.000 (la regla de los cascos, sección
+  109; el usuario no dio precio, se puede cambiar en Catálogo → Productos).
+- Antes de escribir: corrida en seco y validación de que no existía otro producto vivo con esos nombres (hay ICH 501
+  viejos **borrados** de julio/agosto, incluido uno llamado exactamente "CASCO ICH 501"; no afectan). Después: 0
+  códigos de barras y 0 seriales repetidos en toda la tienda (241 productos, 900 tallas); los dos cambios quedaron en
+  Auditoría (`product_updated` y `product_created`). Verificado en la app: Catálogo → Productos, búsqueda "ich" de
+  Registrar Venta y escaneo de `1106047013` (ICH 451) y `1106045013` (ICH 501).

@@ -9,7 +9,8 @@
 -- Si ya existe un producto vivo con ese nombre, no hace nada. Al final muestra cómo quedó.
 --
 -- Historial: GUANTE ALPINESTARS GP PRO CAÑA LARGA (2026-11-25), GUANTE MAD MOTOR IMPERMEABLE (2026-11-28),
---            CASCO SHAFT 556 (2026-11-30, por API; cc 11, código 1106046011-016).
+--            CASCO SHAFT 556 (2026-11-30, por API; cc 11, código 1106046011-016),
+--            CASCO ICH 451 (2026-12-01, por script con lib/inventario-barcode.ts; serial 47, código 1106047011-016).
 
 DO $$
 DECLARE
