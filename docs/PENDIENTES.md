@@ -23,12 +23,15 @@ Vendedores. Detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 111.
 - Código ya probado sin la migración (todo sale "no montado", nada falla): YJBMOTOCOM 1.781 cruces OK, YBMOTOCOM
   384 OK; 308/308 pruebas en las dos. Commits locales: YJBMOTOCOM `5336743`, YBMOTOCOM `c0189f9`.
 - [ ] **YJBMOTOCOM** (Supabase `agwjqetdlgmqtnepaqzj`): correr `supabase/migrations/00075_productos_montados.sql`
-  en el SQL Editor y luego la consulta de verificación del final del archivo (debe dar `true` y `true`).
-- [ ] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): lo mismo, con el archivo de su repo (es idéntico).
+  en el SQL Editor y luego `scripts/verificar-migracion-00075.sql` (debe dar una fila con las tres columnas en `true`).
+- [ ] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): lo mismo, con los archivos de su repo (son idénticos).
 - [ ] Push de los dos repos (después de la migración; si se sube antes no se rompe nada, pero la marca no se
   guardaría hasta correrla).
 - [ ] Probar en vivo: una venta con un producto marcado como montado → debe salir con la etiqueta en Ventas del Día y
   en Rendimiento Vendedores, y no sumar en la meta del equipo.
+- Préstamos → "Nos prestan" → **Lo vendí**: la venta sale marcada como montado automáticamente (pedido del usuario).
+- Los montados **sí suman** en el total de ventas, Ventas del Día, Cierres, Finanzas e Ingresos de Rendimiento
+  Vendedores; solo se excluyen de la meta y el bono del equipo.
 - Decisión tomada (cambiable): los montados **no cuentan para la meta ni para el bono** del equipo. Si se quiere que
   cuenten para la meta pero no para el bono, es un cambio pequeño en `api/reports/team-sales`.
 

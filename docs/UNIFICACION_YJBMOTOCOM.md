@@ -3362,7 +3362,10 @@ catálogo. No da comisión a los vendedores, así que hay que marcarlo al vender
 
 **Venta**
 - `lib/pos-sale.ts` (`resolveSale`) y los esquemas de `api/pos/sales` (crear) y `api/pos/sales/[id]` (editar) aceptan
-  `is_mounted`. Préstamos (Cobrar / Vender prestado) no lo mandan: quedan no montados.
+  `is_mounted`. Préstamos → "Nos prestan" → **Lo vendí** (`api/loans/[id]/sell`) lo manda en `true` (pedido del
+  usuario: ese producto es de otro local, es un montado); `sell_borrowed_loan` pasa los ítems tal cual a
+  `create_pos_sale`, así que no hace falta otro cambio en SQL. "Cobrar" de "Prestamos" queda no montado.
+- Verificación después de correrla: `scripts/verificar-migracion-00075.sql` (tres columnas en `true`).
 - Registrar Venta (`admin/ventas/page.tsx`): botón "Montado: Sí/No" junto a "Producto fuera de catálogo" (es de cada
   pestaña; lo que se agrega entra montado, en su propia línea; se apaga al vender o limpiar) y casilla "Montado" en
   cada producto del carrito. La factura muestra "Incluye montados (sin comisión)".

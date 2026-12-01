@@ -347,7 +347,8 @@ describe('POST /api/loans/[id]/sell (Lo vendí)', () => {
 
     expect(res.status).toBe(200)
     const item = service.calls['rpc.sell_borrowed_loan'][0][0].p_items[0]
-    expect(item).toMatchObject({ product_id: null, variant_id: null, product_title: 'Casco', cost_cents: 25000000 })
+    // Montado (00075): el producto es de otro local, no da comisión.
+    expect(item).toMatchObject({ product_id: null, variant_id: null, product_title: 'Casco', cost_cents: 25000000, is_mounted: true })
   })
 })
 

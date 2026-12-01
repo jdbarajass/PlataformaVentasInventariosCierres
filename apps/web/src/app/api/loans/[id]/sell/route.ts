@@ -47,7 +47,10 @@ export async function POST(
 
     const { resolvedItems, resolvedPayments, subtotal_cents, discount_cents, total_cents } = await resolveSale(
       supabase,
-      [{ product_id: null, manual_title: loan.product_title, manual_cost_cents: cost, qty: 1, price_cents }],
+      // Montado (00075): el producto es de otro local que nos lo "montó"; no da
+      // comisión a los vendedores. sell_borrowed_loan pasa los ítems tal cual
+      // a create_pos_sale, que guarda is_mounted.
+      [{ product_id: null, manual_title: loan.product_title, manual_cost_cents: cost, qty: 1, price_cents, is_mounted: true }],
       [{ ...payment, amount_cents: price_cents }]
     )
 
