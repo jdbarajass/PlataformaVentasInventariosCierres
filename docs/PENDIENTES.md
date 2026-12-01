@@ -11,6 +11,19 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
+## Exportar por rango y detalle por vendedor (2026-12-01) — hecho en YJBMOTOCOM, falta YBMOTOCOM
+
+- Ventas del Día → selector "Excel (rango de fechas)": desde/hasta (máx. 366 días), columna Fecha y fila de totales
+  sin canceladas (`api/pos/sales/export` acepta `from`/`to`; `date` sigue igual).
+- Reportes → Rendimiento Vendedores: columnas Tienda / Fuera de catálogo, fila Total, clic en un vendedor (o "Ver todas
+  las ventas") abre `rendimiento-vendedores/detalle`: un renglón por ítem, filtro Todas/Tienda/Fuera de catálogo,
+  búsqueda, totales y Excel con el filtro (hojas Resumen y Ventas). API nueva `api/reports/seller-sales`; lógica
+  compartida en `lib/sales-lines.ts`. "Fuera de catálogo" = ítem sin `product_id`.
+- De paso: `seller-performance` y el Excel de ventas ahora paginan (antes se cortaban en 1000 ventas en rangos largos).
+- Sin migraciones. Probado en vivo con sesión admin (noviembre: $17.901.000 = tienda $16.464.000 + fuera $1.437.000,
+  el detalle suma igual que el resumen), escritorio y celular, sin errores de JS; `tsc`, lint y 302/302 pruebas OK.
+- [ ] YBMOTOCOM: copiar los mismos archivos (no hay SQL).
+
 ## ⚠️ El costo de los productos se puede leer por fuera de la app (2026-11-30) — las dos tiendas, PRÓXIMA MODIFICACIÓN
 
 Pedido del usuario (2026-11-30): **recordarlo para hacerlo en una próxima modificación.** En pantalla el vendedor no ve

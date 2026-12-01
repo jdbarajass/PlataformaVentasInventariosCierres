@@ -230,7 +230,11 @@ function VentasDiaContent() {
   const [bulkMethod, setBulkMethod] = useState<PaymentSplit['method']>('cash')
   const [applyingBulk, setApplyingBulk] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const [exportFormat, setExportFormat] = useState<'excel' | 'pdf' | 'png' | 'jpg'>('excel')
+  const [exportFormat, setExportFormat] = useState<'excel' | 'excel-range' | 'pdf' | 'png' | 'jpg'>('excel')
+  // "Excel (rango de fechas)": desde/hasta, ambos incluidos. Al elegir la
+  // opción arrancan en el día 1 del mes de la fecha vista y en esa fecha.
+  const [rangeFrom, setRangeFrom] = useState('')
+  const [rangeTo, setRangeTo] = useState('')
   // Mientras es true, la franja de arriba (fecha/selector/botón) se oculta y
   // el resto de la pantalla se captura tal cual para PDF/PNG/JPG — así el
   // grupo de WhatsApp recibe UNA sola imagen con todo lo vendido en el día
@@ -693,17 +697,27 @@ function VentasDiaContent() {
     await fetchSales()
   }
 
-  const handleExportExcel = async () => {
+  const handleExportExcel = async (range?: { from: string; to: string }) => {
     if (!session?.access_token) return
+    if (range && (!range.from || !range.to || range.from > range.to)) {
+      toast({ title: 'Error', description: 'Revisa el rango: la fecha "desde" debe ser anterior o igual a "hasta"', variant: 'destructive' })
+      return
+    }
     try {
       setExporting(true)
-      const res = await fetch(`/api/pos/sales/export?date=${date}`, { headers: authHeaders() })
-      if (!res.ok) throw new Error('Error al exportar')
+      const query = range ? `from=${range.from}&to=${range.to}` : `date=${date}`
+      const res = await fetch(`/api/pos/sales/export?${query}`, { headers: authHeaders() })
+      if (!res.ok) {
+        const body = await res.json().catch(() => null)
+        throw new Error(body?.error || 'Error al exportar')
+      }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `ventas-${date}.xlsx`
+      a.download = range
+        ? (range.from === range.to ? `ventas-${range.from}.xlsx` : `ventas-${range.from}_a_${range.to}.xlsx`)
+        : `ventas-${date}.xlsx`
       a.click()
       URL.revokeObjectURL(url)
     } catch (error: any) {
@@ -793,6 +807,7 @@ function VentasDiaContent() {
 
   const handleExport = () => {
     if (exportFormat === 'excel') return handleExportExcel()
+    if (exportFormat === 'excel-range') return handleExportExcel({ from: rangeFrom, to: rangeTo })
     if (exportFormat === 'pdf') return handleExportPdf()
     return handleExportImage(exportFormat)
   }
@@ -989,7 +1004,7 @@ function VentasDiaContent() {
           </p>
         </div>
         {!exportMode && (
-          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+          <div className={`flex flex-wrap items-center gap-2 ${exportFormat === 'excel-range' ? 'lg:justify-end' : 'lg:flex-nowrap'}`}>
             <Calendar className="h-4 w-4 text-muted-foreground" />
             <Button
               variant="outline"
@@ -1016,16 +1031,31 @@ function VentasDiaContent() {
             </Button>
             <select
               value={exportFormat}
-              onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}
+              onChange={(e) => {
+                const value = e.target.value as typeof exportFormat
+                if (value === 'excel-range' && !rangeFrom) {
+                  setRangeFrom(`${date.slice(0, 8)}01`)
+                  setRangeTo(date)
+                }
+                setExportFormat(value)
+              }}
               className="rounded-lg border bg-background px-2 py-2 text-sm touch:h-11"
               title="Formato de exportación"
               aria-label="Formato de exportación"
             >
               <option value="excel">Excel</option>
+              <option value="excel-range">Excel (rango de fechas)</option>
               <option value="pdf">PDF</option>
               <option value="png">Imagen PNG</option>
               <option value="jpg">Imagen JPG</option>
             </select>
+            {exportFormat === 'excel-range' && (
+              <div className="flex items-center gap-1.5 max-lg:w-full">
+                <Input type="date" value={rangeFrom} max={rangeTo || todayStr} onChange={(e) => setRangeFrom(e.target.value)} aria-label="Exportar desde" title="Desde" className="w-auto rounded-lg touch:h-11 max-lg:flex-1" />
+                <span className="text-sm text-muted-foreground">a</span>
+                <Input type="date" value={rangeTo} min={rangeFrom} max={todayStr} onChange={(e) => setRangeTo(e.target.value)} aria-label="Exportar hasta" title="Hasta" className="w-auto rounded-lg touch:h-11 max-lg:flex-1" />
+              </div>
+            )}
             <Button variant="outline" className="rounded-lg touch:h-11" onClick={handleExport} disabled={exporting}>
               {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
               Exportar
