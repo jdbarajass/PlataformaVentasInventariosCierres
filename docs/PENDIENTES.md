@@ -4,25 +4,37 @@
 > inicio de cada sesión y la recuerda. Cuando algo se resuelva, se marca como
 > hecho (con fecha) en la sección de abajo, en vez de borrarlo.
 >
-> Última revisión: 2026-11-30.
+> Última revisión: 2026-12-01.
 >
 > **Regla del usuario (2026-11-09):** lo de YBMOTOCOM (Vercel sin publicar, migraciones de la sección 1,
 > `CRON_SECRET`) se recuerda en cada sesión y al cerrar cada tarea **hasta que el usuario lo confirme con
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Exportar por rango y detalle por vendedor (2026-12-01) — hecho en YJBMOTOCOM, falta YBMOTOCOM
+## Exportar por rango y detalle por vendedor (2026-12-01) — hecho y auditado en las dos tiendas, falta el push
 
-- Ventas del Día → selector "Excel (rango de fechas)": desde/hasta (máx. 366 días), columna Fecha y fila de totales
-  sin canceladas (`api/pos/sales/export` acepta `from`/`to`; `date` sigue igual).
-- Reportes → Rendimiento Vendedores: columnas Tienda / Fuera de catálogo, fila Total, clic en un vendedor (o "Ver todas
-  las ventas") abre `rendimiento-vendedores/detalle`: un renglón por ítem, filtro Todas/Tienda/Fuera de catálogo,
-  búsqueda, totales y Excel con el filtro (hojas Resumen y Ventas). API nueva `api/reports/seller-sales`; lógica
-  compartida en `lib/sales-lines.ts`. "Fuera de catálogo" = ítem sin `product_id`.
-- De paso: `seller-performance` y el Excel de ventas ahora paginan (antes se cortaban en 1000 ventas en rangos largos).
-- Sin migraciones. Probado en vivo con sesión admin (noviembre: $17.901.000 = tienda $16.464.000 + fuera $1.437.000,
-  el detalle suma igual que el resumen), escritorio y celular, sin errores de JS; `tsc`, lint y 302/302 pruebas OK.
-- [ ] YBMOTOCOM: copiar los mismos archivos (no hay SQL).
+Qué quedó (detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 110):
+- Ventas del Día → "Excel (rango de fechas)": desde/hasta (máx. 366 días), columna Fecha y fila TOTAL sin canceladas.
+- Reportes → Rendimiento Vendedores: columnas Tienda / Fuera de catálogo y fila Total; clic en un vendedor (o "Ver
+  todas las ventas") abre el detalle con filtros (tipo, método de pago, categoría, solo con descuento, búsqueda),
+  vista "Por producto", totales y Excel filtrado (hojas Resumen, Ventas y Por producto).
+- Sin migraciones (todo usa columnas de la 00008).
+
+Auditoría del 2026-12-01 (script contra los datos reales, solo lectura):
+- YJBMOTOCOM, un año (2025-12-02 a 2026-12-01, 1.073 ventas, $172.695.000): **1.678 cruces OK, 0 fallas** — resumen =
+  detalle = Excel por rango; cada vendedor; cada venta = suma de sus ítems; cada ítem = cant × precio − descuento;
+  noviembre día por día (30 días suman el mes, $17.901.000); 26 combinaciones de filtros iguales en pantalla y en las
+  3 hojas del Excel; validaciones (400/401); pantalla en PC y celular.
+- YBMOTOCOM en vivo con su admin (24 ventas, $8.583.000): **302 cruces OK, 0 fallas**.
+- Corregido en la auditoría: la página de resumen se ensanchaba a 745 px en celular; filtro activo invisible al cambiar
+  de vendedor; respuesta vieja sobre el aviso de rango inválido; ventas HIST- sin pagos ahora dicen "Sin registro".
+- Commits: YJBMOTOCOM `4bd953d`, `43c7801`, `5194aca` + docs; YBMOTOCOM `ac5f6c0`, `2527da4` + docs (autor YBMOTOCOM).
+- [ ] Push de los dos repos (pendiente de cambiar de red).
+- [ ] Revisar en Vercel que los dos despliegues terminen y abrir Reportes → Rendimiento Vendedores en cada tienda.
+- [ ] Probar como **vendedor** el Excel por rango (debe salir sin Costo/Ganancia) y que no entre al detalle: no se
+  pudo en la auditoría porque la contraseña guardada de `jose@yjbmotocom.com` ya no sirve (la cambiaron).
+- Nota: 34 ventas importadas del software local (`HIST-…`) no tienen pagos registrados; salen como "Sin registro" en
+  la columna Pago y no aparecen al filtrar por un método de pago (sus totales sí cuentan en todo lo demás).
 
 ## ⚠️ El costo de los productos se puede leer por fuera de la app (2026-11-30) — las dos tiendas, PRÓXIMA MODIFICACIÓN
 

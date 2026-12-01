@@ -3312,3 +3312,38 @@ Pedido del usuario: crear **CASCO SHAFT 556** con costo $242.600, todas las tall
   del nombre (`order_items.product_title`) por diseño; slugs y productos borrados sin tocar. Ningún código dependía del
   texto "SHATF".
 
+## 110. Exportar ventas por rango y detalle por vendedor con filtros (2026-12-01)
+
+Pedido del usuario: exportar un rango de fechas (no solo un día) y, en Rendimiento Vendedores, entrar a las ventas de
+cada vendedor, filtrarlas por ventas de la tienda y fuera de catálogo, ver los totales y exportarlas a Excel. Se
+agregaron además los filtros que se consideraron útiles: método de pago, categoría, solo con descuento y vista por
+producto.
+
+**Ventas del Día** (`admin/ventas-dia/page.tsx`, `api/pos/sales/export/route.ts`)
+- Opción "Excel (rango de fechas)" en el selector de formato: muestra desde/hasta (arrancan en el día 1 del mes de la
+  fecha vista y en esa fecha). La API acepta `from`/`to` (YYYY-MM-DD, ambos incluidos, hora de Bogotá, máx. 366 días);
+  `?date=` funciona igual que antes (mismo archivo, sin columna Fecha ni fila TOTAL).
+- Con rango: columna Fecha y fila "TOTAL (sin canceladas)". El vendedor sigue sin ver Costo/Comisión/Ganancia.
+- Ahora pagina con `fetchAll` (antes un rango con más de 1000 ventas se cortaba sin avisar).
+
+**Rendimiento Vendedores** (`admin/rendimiento-vendedores/page.tsx`, `api/reports/seller-performance/route.ts`)
+- La API devuelve además `catalog_cents` y `off_catalog_cents` (suman `revenue_cents`) y pagina con `fetchAll`.
+- Tabla con columnas Tienda / Fuera de catálogo, fila Total, filas clicables y botón "Ver todas las ventas".
+
+**Detalle** (`admin/rendimiento-vendedores/detalle/page.tsx`, API nueva `api/reports/seller-sales/route.ts`)
+- `GET /api/reports/seller-sales?seller=<id|sin_vendedor|all>&from&to` (solo admin / admin_readonly): un renglón por
+  ítem vendido, solo ventas pagadas (las canceladas quedan `refunded`, igual que el resumen), más la lista de
+  vendedores para el selector. Con `format=xlsx` y los filtros `type`, `q`, `method`, `category`, `discount=1` arma el
+  Excel: hojas Resumen (todas, tienda, fuera de catálogo y total filtrado, con el filtro escrito), Ventas (detalle
+  filtrado con Categoría y fila TOTAL) y Por producto (agrupado por producto + talla).
+- En pantalla se filtra en el navegador con la misma función (`filterLines`) que usa el Excel, así que siempre dan igual.
+- Lógica compartida en `lib/sales-lines.ts`: "fuera de catálogo" = ítem sin `product_id` (así lo guarda
+  `resolveSale`); categoría vía `products → categories`; una venta con pago combinado entra en cada uno de sus métodos
+  (se avisa en pantalla y en el Excel); la ganancia es total − costo, igual que "Ganancia neta" de Ventas del Día.
+- Las ventas `HIST-…` importadas del software local no tienen pagos: salen como "Sin registro".
+
+**Auditoría** (script contra datos reales, solo lectura): YJBMOTOCOM un año, 1.073 ventas, 1.678 cruces OK; YBMOTOCOM
+302 cruces OK. Corrigió: un `sr-only` sin contenedor `relative` ensanchaba la página a 745 px en celular; el selector
+de método/categoría quedaba mostrando "Todos" con el filtro aún activo al cambiar de vendedor; una respuesta vieja podía
+pisar el aviso de rango inválido. `tsc`, lint y 302/302 pruebas OK en las dos tiendas. Llevado a YBMOTOCOM igual (solo
+difieren 3 comentarios de `ventas-dia/page.tsx` que nombran su documento).
