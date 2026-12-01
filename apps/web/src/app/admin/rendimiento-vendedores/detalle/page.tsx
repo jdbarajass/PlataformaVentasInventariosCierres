@@ -96,12 +96,14 @@ function DetalleVendedor() {
   const beginRequest = useLatestRequest()
   const fetchData = useCallback(async () => {
     if (!session?.access_token || !canView) return
+    // Se marca antes de validar: así una consulta anterior que siga en
+    // camino queda vieja y no pisa el aviso de rango inválido.
+    const isStale = beginRequest()
     if (!from || !to || from > to) {
       setError('Revisa el rango: la fecha "desde" debe ser anterior o igual a "hasta".')
       setLoading(false)
       return
     }
-    const isStale = beginRequest()
     setLoading(true)
     setError(null)
     try {
@@ -142,11 +144,17 @@ function DetalleVendedor() {
   const productGroups = useMemo(() => (view === 'products' ? groupByProduct(filtered) : []), [view, filtered])
   const isFiltered = hasActiveFilters(filters)
   // Opciones de los selectores: solo lo que aparece en el rango cargado.
+  // El valor elegido se incluye siempre: al cambiar de vendedor o de rango el
+  // filtro sigue activo, y sin su opción el selector mostraría "Todos" con
+  // la tabla vacía.
   const methodOptions = useMemo(
-    () => Array.from(new Set(lines.flatMap((l) => l.method_keys))).sort((a, b) => (paymentMethodLabels[a] || a).localeCompare(paymentMethodLabels[b] || b, 'es')),
-    [lines]
+    () => Array.from(new Set([...lines.flatMap((l) => l.method_keys), ...(method ? [method] : [])])).sort((a, b) => (paymentMethodLabels[a] || a).localeCompare(paymentMethodLabels[b] || b, 'es')),
+    [lines, method]
   )
-  const categoryOptions = useMemo(() => Array.from(new Set(lines.map((l) => l.category))).sort((a, b) => a.localeCompare(b, 'es')), [lines])
+  const categoryOptions = useMemo(
+    () => Array.from(new Set([...lines.map((l) => l.category), ...(category ? [category] : [])])).sort((a, b) => a.localeCompare(b, 'es')),
+    [lines, category]
+  )
   const clearFilters = () => {
     setKind(EMPTY_FILTERS.kind)
     setQ('')

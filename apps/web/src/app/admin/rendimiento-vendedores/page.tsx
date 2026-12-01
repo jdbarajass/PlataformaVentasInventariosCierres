@@ -138,7 +138,7 @@ export default function RendimientoVendedoresPage() {
                   <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground">Fuera de catálogo</th>
                   <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground">Ingresos</th>
                   <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground">% del total</th>
-                  <th className="w-10 px-2 py-4"><span className="sr-only">Ver detalle</span></th>
+                  <th className="relative w-10 px-2 py-4"><span className="sr-only">Ver detalle</span></th>
                 </tr>
               </thead>
               <tbody>

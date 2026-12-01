@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
     }
 
     const buffer = await buildWorkbook({ lines, sellerName, seller, fromDate, toDate, filters })
-    const slug = sellerName.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'vendedor'
+    const slug = sellerName.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'vendedor'
     const suffix = (type === 'all' ? '' : type === 'catalog' ? '-tienda' : '-fuera-catalogo') +
       (hasActiveFilters({ ...filters, kind: 'all' }) ? '-filtrado' : '')
     return new NextResponse(buffer as any, {

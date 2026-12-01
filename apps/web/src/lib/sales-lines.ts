@@ -97,7 +97,8 @@ export const SALE_LINE_ORDER_SELECT =
 
 export function toOrderLines(order: SaleLineOrder): SaleLine[] {
   const methodKeys = Array.from(new Set((order.payments || []).map((p) => p.method)))
-  const methods = methodKeys.map((m) => paymentMethodLabels[m] || m).join(' + ')
+  // Las ventas importadas del software local (HIST-…) no traen pagos.
+  const methods = methodKeys.map((m) => paymentMethodLabels[m] || m).join(' + ') || 'Sin registro'
   const sellerName = order.seller?.name || order.seller?.email || 'Sin vendedor asignado'
   return (order.order_items || []).map((i) => ({
     id: i.id,
