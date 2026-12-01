@@ -19,6 +19,8 @@ interface SellerPerformance {
   revenue_cents: number
   catalog_cents: number
   off_catalog_cents: number
+  /** Parte de los ingresos en productos montados (00075): no da comisión. */
+  mounted_cents?: number
 }
 
 export default function RendimientoVendedoresPage() {
@@ -87,6 +89,7 @@ export default function RendimientoVendedoresPage() {
   const totalRevenue = data.reduce((sum, s) => sum + s.revenue_cents, 0)
   const totalCatalog = data.reduce((sum, s) => sum + (s.catalog_cents || 0), 0)
   const totalOffCatalog = data.reduce((sum, s) => sum + (s.off_catalog_cents || 0), 0)
+  const totalMounted = data.reduce((sum, s) => sum + (s.mounted_cents || 0), 0)
   const totalOrders = data.reduce((sum, s) => sum + s.orders, 0)
   const totalUnits = data.reduce((sum, s) => sum + s.units, 0)
   // Detalle del vendedor (o de todos) con el mismo rango.
@@ -99,7 +102,7 @@ export default function RendimientoVendedoresPage() {
         <h1 className="text-3xl font-bold">Rendimiento Vendedores</h1>
         <p className="text-muted-foreground">
           Ventas de mostrador agrupadas por vendedor. Haz clic en un vendedor para ver sus ventas, filtrarlas
-          (tienda / fuera de catálogo) y exportarlas a Excel.
+          (tienda / fuera de catálogo / montados) y exportarlas a Excel. Los montados no dan comisión.
         </p>
       </div>
 
@@ -136,6 +139,7 @@ export default function RendimientoVendedoresPage() {
                   <th className="px-6 py-4 text-center text-sm font-medium text-muted-foreground">Unidades</th>
                   <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground">Tienda</th>
                   <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground">Fuera de catálogo</th>
+                  <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground" title="Productos montados: no dan comisión (ya están incluidos en Tienda / Fuera de catálogo)">Montados</th>
                   <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground">Ingresos</th>
                   <th className="px-6 py-4 text-right text-sm font-medium text-muted-foreground">% del total</th>
                   <th className="relative w-10 px-2 py-4"><span className="sr-only">Ver detalle</span></th>
@@ -163,6 +167,7 @@ export default function RendimientoVendedoresPage() {
                       <td className="px-6 py-4 text-center">{noSales ? '—' : seller.units}</td>
                       <td className="px-6 py-4 text-right">{noSales ? '—' : formatPrice(seller.catalog_cents || 0)}</td>
                       <td className="px-6 py-4 text-right">{noSales ? '—' : formatPrice(seller.off_catalog_cents || 0)}</td>
+                      <td className="px-6 py-4 text-right text-violet-700 dark:text-violet-300">{noSales ? '—' : formatPrice(seller.mounted_cents || 0)}</td>
                       <td className={`px-6 py-4 text-right ${noSales ? '' : 'font-bold'}`}>{noSales ? '—' : formatPrice(seller.revenue_cents)}</td>
                       <td className="px-6 py-4 text-right text-muted-foreground">
                         {noSales || totalRevenue === 0 ? '—' : `${((seller.revenue_cents / totalRevenue) * 100).toFixed(1)}%`}
@@ -179,6 +184,7 @@ export default function RendimientoVendedoresPage() {
                   <td className="px-6 py-4 text-center">{totalUnits}</td>
                   <td className="px-6 py-4 text-right">{formatPrice(totalCatalog)}</td>
                   <td className="px-6 py-4 text-right">{formatPrice(totalOffCatalog)}</td>
+                  <td className="px-6 py-4 text-right text-violet-700 dark:text-violet-300">{formatPrice(totalMounted)}</td>
                   <td className="px-6 py-4 text-right">{formatPrice(totalRevenue)}</td>
                   <td className="px-6 py-4 text-right text-muted-foreground">{totalRevenue > 0 ? '100%' : '—'}</td>
                   <td></td>

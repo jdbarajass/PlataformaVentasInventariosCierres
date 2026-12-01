@@ -5,6 +5,7 @@ import { bogotaDateStr, bogotaMonthRange } from '@/lib/bogota-time'
 
 interface OrderRow {
   total_cents: number
+  order_items: Array<{ total_cents: number; is_mounted?: boolean | null }>
   seller_id: string | null
   seller: { id: string; name: string | null; email: string } | null
 }
@@ -31,7 +32,8 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await supabase
       .from('orders')
-      .select('total_cents, seller_id, seller:users!orders_seller_id_fkey(id, name, email)')
+      // Ítems con '*': no falla si todavía no se corrió la 00075 (is_mounted).
+      .select('total_cents, seller_id, seller:users!orders_seller_id_fkey(id, name, email), order_items(*)')
       .eq('channel', 'pos')
       .eq('payment_status', 'paid')
       .gte('created_at', from)
@@ -44,6 +46,9 @@ export async function GET(request: NextRequest) {
     const orders = (data as unknown as OrderRow[]) || []
 
     const bySeller: Record<string, { seller_id: string | null; name: string; revenue_cents: number }> = {}
+    // Productos montados (00075): no dan comisión, así que no cuentan para la
+    // meta ni para el bono. Se informan aparte.
+    let mountedCents = 0
 
     // Incluye a todos los usuarios registrados (admin/seller), aunque no
     // hayan vendido nada aún este mes — mismo patrón que seller-performance,
@@ -66,7 +71,9 @@ export async function GET(request: NextRequest) {
           revenue_cents: 0,
         }
       }
-      bySeller[key].revenue_cents += order.total_cents
+      const orderMounted = (order.order_items || []).reduce((s, i) => s + (i.is_mounted ? i.total_cents : 0), 0)
+      mountedCents += orderMounted
+      bySeller[key].revenue_cents += order.total_cents - orderMounted
     })
 
     const sellers = Object.values(bySeller).sort((a, b) => b.revenue_cents - a.revenue_cents)
@@ -95,6 +102,7 @@ export async function GET(request: NextRequest) {
       data: {
         sellers,
         total_cents: totalCents,
+        mounted_cents: mountedCents,
         goal_cents: (settings as any)?.seller_monthly_goal_cents ?? 0,
         bonus_cents: bonusCents,
         bonus_pct: bonusPct > 0 ? bonusPct : null,

@@ -41,12 +41,12 @@ export const sheetDefinitions: SheetDefinition[] = [
     columns: [
       'ID Item', 'Orden ID', 'N° Orden', 'Canal', 'Fecha', 'Producto', 'SKU', 'Talla',
       'Cant.', 'Costo', 'Precio Venta', 'Descuento', 'Total Línea', 'Vendedor',
-      'Cliente', 'Teléfono', 'Notas Orden', 'Estado Pago', 'Métodos de Pago', 'Comisión Orden',
+      'Cliente', 'Teléfono', 'Notas Orden', 'Estado Pago', 'Métodos de Pago', 'Comisión Orden', 'Montado',
     ],
     fetch: async (supabase) => {
       const { data } = await supabase
         .from('orders')
-        .select('id, order_number, channel, created_at, customer_name, customer_phone, notes, payment_status, seller:users!orders_seller_id_fkey(email), payments(method, method_detail, amount_cents, commission_cents), order_items(id, product_title, product_sku, product_talla, qty, cost_cents, price_cents, discount_cents, total_cents)')
+        .select('id, order_number, channel, created_at, customer_name, customer_phone, notes, payment_status, seller:users!orders_seller_id_fkey(email), payments(method, method_detail, amount_cents, commission_cents), order_items(*)')
         .order('created_at', { ascending: false })
         .limit(5000)
       return data || []

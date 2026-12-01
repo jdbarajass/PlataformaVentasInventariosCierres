@@ -13,6 +13,8 @@ export interface SaleItemInput {
   qty: number
   price_cents: number
   discount_cents?: number
+  /** Producto montado (00075): no da comisión a los vendedores. */
+  is_mounted?: boolean
 }
 
 export interface SalePaymentInput {
@@ -127,6 +129,7 @@ export async function resolveSale(
         cost_cents: item.manual_cost_cents || 0,
         discount_cents,
         total_cents,
+        is_mounted: !!item.is_mounted,
       }
     }
 
@@ -144,6 +147,7 @@ export async function resolveSale(
       cost_cents: variant ? variant.cost_cents : product.cost_cents,
       discount_cents,
       total_cents,
+      is_mounted: !!item.is_mounted,
     }
   })
 

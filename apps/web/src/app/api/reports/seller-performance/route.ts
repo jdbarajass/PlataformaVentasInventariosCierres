@@ -8,7 +8,7 @@ interface OrderRow {
   total_cents: number
   seller_id: string | null
   seller: { id: string; name: string | null; email: string } | null
-  order_items: Array<{ qty: number; total_cents: number; product_id: string | null }>
+  order_items: Array<{ qty: number; total_cents: number; product_id: string | null; is_mounted?: boolean | null }>
 }
 
 // GET - Rendimiento por vendedor: ventas de mostrador agrupadas por
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     const orders = await fetchAll<OrderRow>((a, b) =>
       supabase
         .from('orders')
-        .select('id, total_cents, seller_id, seller:users!orders_seller_id_fkey(id, name, email), order_items(qty, total_cents, product_id)')
+        .select('id, total_cents, seller_id, seller:users!orders_seller_id_fkey(id, name, email), order_items(*)')
         .eq('channel', 'pos')
         .eq('payment_status', 'paid')
         .gte('created_at', from)
@@ -54,8 +54,9 @@ export async function GET(request: NextRequest) {
 
     // catalog_cents / off_catalog_cents: parte de los ingresos que viene de
     // productos de la tienda y de ítems fuera de catálogo (product_id NULL,
-    // ver lib/sales-lines.ts). Suman revenue_cents.
-    type Row = { seller_id: string | null; name: string; orders: number; units: number; revenue_cents: number; catalog_cents: number; off_catalog_cents: number }
+    // ver lib/sales-lines.ts). Suman revenue_cents. mounted_cents: parte de
+    // productos montados (00075), que no da comisión (está incluida en las otras).
+    type Row = { seller_id: string | null; name: string; orders: number; units: number; revenue_cents: number; catalog_cents: number; off_catalog_cents: number; mounted_cents: number }
     const bySeller: Record<string, Row> = {}
 
     // Incluye a todos los usuarios registrados (admin/seller), aunque no
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
       .in('role', ['admin', 'seller'])
 
     for (const u of (usersData || []) as { id: string; name: string | null; email: string; role: string }[]) {
-      bySeller[u.id] = { seller_id: u.id, name: u.name || u.email, orders: 0, units: 0, revenue_cents: 0, catalog_cents: 0, off_catalog_cents: 0 }
+      bySeller[u.id] = { seller_id: u.id, name: u.name || u.email, orders: 0, units: 0, revenue_cents: 0, catalog_cents: 0, off_catalog_cents: 0, mounted_cents: 0 }
     }
 
     orders.forEach((order) => {
@@ -83,6 +84,7 @@ export async function GET(request: NextRequest) {
           revenue_cents: 0,
           catalog_cents: 0,
           off_catalog_cents: 0,
+          mounted_cents: 0,
         }
       }
       bySeller[key].orders += 1
@@ -91,6 +93,7 @@ export async function GET(request: NextRequest) {
       for (const item of order.order_items || []) {
         if (item.product_id) bySeller[key].catalog_cents += item.total_cents
         else bySeller[key].off_catalog_cents += item.total_cents
+        if (item.is_mounted) bySeller[key].mounted_cents += item.total_cents
       }
     })
 

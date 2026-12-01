@@ -7,7 +7,7 @@ import { fetchAll } from '@/lib/finance/queries'
 import {
   SALE_LINE_ORDER_SELECT, describeFilters, filterLines, groupByProduct, hasActiveFilters, isDateStr,
   paymentMethodLabels, saleLineKindLabels, sumLines, toOrderLines,
-  type SaleLine, type SaleLineFilter, type SaleLineFilters, type SaleLineOrder,
+  type MountedFilter, type SaleLine, type SaleLineFilter, type SaleLineFilters, type SaleLineOrder,
 } from '@/lib/sales-lines'
 
 const MAX_RANGE_DAYS = 366
@@ -25,6 +25,7 @@ const MAX_RANGE_DAYS = 366
 //   method     clave del método de pago (cash, card, nequi…)
 //   category   nombre de la categoría
 //   discount   '1' = solo ítems con descuento
+//   mounted    all | mounted | not_mounted   (productos montados, 00075)
 //   format     'xlsx' para descargar Excel; si no, JSON con todas las líneas
 //
 // Solo ventas pagadas (payment_status 'paid'): las canceladas quedan
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest) {
       method: searchParams.get('method') || '',
       category: searchParams.get('category') || '',
       discountOnly: searchParams.get('discount') === '1',
+      mounted: (searchParams.get('mounted') || 'all') as MountedFilter,
     }
 
     if (!isDateStr(fromDate) || !isDateStr(toDate)) {
@@ -62,6 +64,9 @@ export async function GET(request: NextRequest) {
     }
     if (!['all', 'catalog', 'off_catalog'].includes(type)) {
       return NextResponse.json({ error: 'Tipo inválido' }, { status: 400 })
+    }
+    if (!['all', 'mounted', 'not_mounted'].includes(filters.mounted)) {
+      return NextResponse.json({ error: 'Filtro de montados inválido' }, { status: 400 })
     }
     if (filters.method && !(filters.method in paymentMethodLabels)) {
       return NextResponse.json({ error: 'Método de pago inválido' }, { status: 400 })
@@ -132,6 +137,8 @@ async function buildWorkbook(opts: {
   const all = sumLines(lines)
   const catalog = sumLines(lines.filter((l) => l.kind === 'catalog'))
   const off = sumLines(lines.filter((l) => l.kind === 'off_catalog'))
+  const mounted = sumLines(lines.filter((l) => l.is_mounted))
+  const commissionable = sumLines(lines.filter((l) => !l.is_mounted))
   const filt = sumLines(filtered)
 
   const workbook = new ExcelJS.Workbook()
@@ -156,11 +163,14 @@ async function buildWorkbook(opts: {
   addTotals('Total ventas (todas)', all, true)
   addTotals('  Ventas de la tienda (catálogo)', catalog)
   addTotals('  Ventas fuera de catálogo', off)
+  addTotals('  Montados (sin comisión)', mounted)
+  addTotals('  Comisionable (sin montados)', commissionable)
   resumen.addRow([])
   addTotals(isFiltered ? 'Total filtrado' : 'Total filtrado (sin filtro)', filt, true)
   resumen.addRow([])
   const note = (text: string) => { resumen.addRow([text]).font = { italic: true, color: { argb: 'FF6B7280' } } }
   note('Una venta con ítems de la tienda y fuera de catálogo cuenta en las dos filas; por eso "Ventas" puede no sumar exacto. Los totales en plata sí suman.')
+  note('Montados: productos vendidos a otro local o mayorista, o que otra tienda nos monta. No dan comisión. Tienda + fuera de catálogo = total; montados + comisionable = total.')
   if (filters.method) note('Filtro por método de pago: una venta con pago combinado (ej. Datáfono + Efectivo) aparece completa en cada uno de sus métodos.')
 
   // ---- Hoja 2: Detalle (con el filtro aplicado) ----
@@ -177,6 +187,7 @@ async function buildWorkbook(opts: {
     { header: 'Talla', key: 'talla', width: 8 },
     { header: 'Tipo', key: 'tipo', width: 18 },
     { header: 'Categoría', key: 'categoria', width: 18 },
+    { header: 'Montado', key: 'montado', width: 10 },
     { header: 'Cantidad', key: 'cantidad', width: 10 },
     { header: 'Precio unit.', key: 'precio', width: 14 },
     { header: 'Descuento', key: 'descuento', width: 12 },
@@ -189,7 +200,7 @@ async function buildWorkbook(opts: {
   for (const l of filtered) {
     sheet.addRow({
       fecha: l.date, hora: l.time, factura: l.order_number, vendedor: l.seller_name, cliente: l.customer_name,
-      producto: l.product_title, talla: l.talla || '', tipo: saleLineKindLabels[l.kind], categoria: l.category, cantidad: l.qty,
+      producto: l.product_title, talla: l.talla || '', tipo: saleLineKindLabels[l.kind], categoria: l.category, montado: l.is_mounted ? 'Sí' : '', cantidad: l.qty,
       precio: l.price_cents / 100, descuento: l.discount_cents / 100, total: l.total_cents / 100,
       costo: l.cost_cents / 100, ganancia: (l.total_cents - l.cost_cents) / 100, metodos: l.methods,
     })
@@ -210,6 +221,7 @@ async function buildWorkbook(opts: {
     { header: 'Talla', key: 'talla', width: 8 },
     { header: 'Tipo', key: 'tipo', width: 18 },
     { header: 'Categoría', key: 'categoria', width: 18 },
+    { header: 'Montado', key: 'montado', width: 10 },
     { header: 'Unidades', key: 'unidades', width: 10 },
     { header: 'Ventas', key: 'ventas', width: 10 },
     { header: 'Total', key: 'total', width: 14 },
@@ -219,7 +231,7 @@ async function buildWorkbook(opts: {
   for (const g of groupByProduct(filtered)) {
     porProducto.addRow({
       producto: g.product_title, talla: g.talla || '', tipo: saleLineKindLabels[g.kind], categoria: g.category,
-      unidades: g.qty, ventas: g.orders, total: g.total_cents / 100, costo: g.cost_cents / 100,
+      montado: g.is_mounted ? 'Sí' : '', unidades: g.qty, ventas: g.orders, total: g.total_cents / 100, costo: g.cost_cents / 100,
       ganancia: (g.total_cents - g.cost_cents) / 100,
     })
   }

@@ -19,6 +19,8 @@ interface TeamSales {
   bonus_cents: number
   /** Si viene, el bono es este % de lo vendido (00067) y ya va calculado en bonus_cents. */
   bonus_pct?: number | null
+  /** Ventas de productos montados (00075): no dan comisión, no cuentan en el total. */
+  mounted_cents?: number
 }
 
 // Meta mensual de ventas de mostrador y bono asociado — es una meta del
@@ -55,6 +57,11 @@ export function TeamSalesGoalCard() {
       <CardContent>
         <div className="text-2xl font-bold">{formatPrice(data.total_cents)}</div>
         <p className="text-xs text-muted-foreground">de {formatPrice(data.goal_cents)}</p>
+        {(data.mounted_cents || 0) > 0 && (
+          <p className="text-xs text-muted-foreground">
+            No incluye {formatPrice(data.mounted_cents || 0)} de productos montados (no dan comisión)
+          </p>
+        )}
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-secondary">
           <div
             className={reached ? 'h-full bg-green-500' : 'h-full bg-cyan-500'}

@@ -17,8 +17,8 @@ import { bogotaDateStr } from '@/lib/bogota-time'
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import {
-  EMPTY_FILTERS, filterLines, groupByProduct, hasActiveFilters, paymentMethodLabels, saleLineKindLabels, sumLines,
-  type SaleLine, type SaleLineFilter, type SaleLineFilters, type SaleLineTotals,
+  EMPTY_FILTERS, filterLines, groupByProduct, hasActiveFilters, mountedFilterLabels, paymentMethodLabels, saleLineKindLabels, sumLines,
+  type MountedFilter, type SaleLine, type SaleLineFilter, type SaleLineFilters, type SaleLineTotals,
 } from '@/lib/sales-lines'
 
 const formatPrice = (cents: number) =>
@@ -78,6 +78,8 @@ function DetalleVendedor() {
   const [method, setMethod] = useState('')
   const [category, setCategory] = useState('')
   const [discountOnly, setDiscountOnly] = useState(false)
+  // Productos montados (00075): no dan comisión a los vendedores.
+  const [mounted, setMounted] = useState<MountedFilter>('all')
   // Detalle (un renglón por ítem) o agrupado por producto (qué se vendió más).
   const [view, setView] = useState<'lines' | 'products'>('lines')
 
@@ -137,8 +139,12 @@ function DetalleVendedor() {
     all: sumLines(lines),
     catalog: sumLines(lines.filter((l) => l.kind === 'catalog')),
     off: sumLines(lines.filter((l) => l.kind === 'off_catalog')),
+    mounted: sumLines(lines.filter((l) => l.is_mounted)),
   }), [lines])
-  const filters: SaleLineFilters = useMemo(() => ({ kind, q, method, category, discountOnly }), [kind, q, method, category, discountOnly])
+  const filters: SaleLineFilters = useMemo(
+    () => ({ kind, q, method, category, discountOnly, mounted }),
+    [kind, q, method, category, discountOnly, mounted]
+  )
   const filtered = useMemo(() => filterLines(lines, filters), [lines, filters])
   const filteredTotals = useMemo(() => sumLines(filtered), [filtered])
   const productGroups = useMemo(() => (view === 'products' ? groupByProduct(filtered) : []), [view, filtered])
@@ -161,6 +167,7 @@ function DetalleVendedor() {
     setMethod('')
     setCategory('')
     setDiscountOnly(false)
+    setMounted(EMPTY_FILTERS.mounted)
   }
 
   const handleExport = async () => {
@@ -171,6 +178,7 @@ function DetalleVendedor() {
       if (method) params.set('method', method)
       if (category) params.set('category', category)
       if (discountOnly) params.set('discount', '1')
+      if (mounted !== 'all') params.set('mounted', mounted)
       const res = await fetch(`/api/reports/seller-sales?${params}`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       })
@@ -214,7 +222,8 @@ function DetalleVendedor() {
         <h1 className="text-2xl font-bold sm:text-3xl">Ventas de {sellerName || '…'}</h1>
         <p className="text-sm text-muted-foreground">
           Un renglón por producto vendido. &quot;Fuera de catálogo&quot; son los ítems escritos a mano en Registrar
-          Venta. No incluye ventas canceladas.
+          Venta. &quot;Montado&quot; = vendido a otro local o mayorista, o producto que otra tienda nos montó (no da
+          comisión). No incluye ventas canceladas.
         </p>
       </div>
 
@@ -240,10 +249,17 @@ function DetalleVendedor() {
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <TotalCard title="Total ventas" totals={totals.all} active={kind === 'all'} onClick={() => setKind('all')} />
         <TotalCard title="Ventas de la tienda" totals={totals.catalog} active={kind === 'catalog'} onClick={() => setKind('catalog')} />
         <TotalCard title="Fuera de catálogo" totals={totals.off} active={kind === 'off_catalog'} onClick={() => setKind('off_catalog')} />
+        <TotalCard
+          title="Montados (sin comisión)"
+          totals={totals.mounted}
+          active={mounted === 'mounted'}
+          onClick={() => setMounted(mounted === 'mounted' ? 'all' : 'mounted')}
+          accent="text-violet-700 dark:text-violet-300"
+        />
         <TotalCard title="Total filtrado" totals={filteredTotals} accent="text-primary" />
       </div>
 
@@ -275,6 +291,14 @@ function DetalleVendedor() {
             {categoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
+        <select
+          value={mounted}
+          onChange={(e) => setMounted(e.target.value as MountedFilter)}
+          aria-label="Montados"
+          className={`h-10 rounded-lg border bg-background px-2 text-sm touch:h-11 max-sm:min-w-0 max-sm:flex-1 ${mounted !== 'all' ? 'border-primary' : ''}`}
+        >
+          {(Object.keys(mountedFilterLabels) as MountedFilter[]).map((m) => <option key={m} value={m}>{mountedFilterLabels[m]}</option>)}
+        </select>
         <label className="flex cursor-pointer items-center gap-2 text-sm touch:min-h-11">
           <input type="checkbox" checked={discountOnly} onChange={(e) => setDiscountOnly(e.target.checked)} className="h-4 w-4 accent-primary" />
           Solo con descuento
@@ -339,6 +363,7 @@ function DetalleVendedor() {
                       <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${g.kind === 'catalog' ? 'bg-muted text-foreground' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200'}`}>
                         {g.category}
                       </span>
+                      {g.is_mounted && <span className={`ml-1 whitespace-nowrap rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-800 dark:bg-violet-900/30 dark:text-violet-200`}>Montado</span>}
                     </td>
                     <td className="px-4 py-2.5 text-center">{g.qty}</td>
                     <td className="px-4 py-2.5 text-center text-muted-foreground">{g.orders}</td>
@@ -400,6 +425,7 @@ function DetalleVendedor() {
                       <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${l.kind === 'catalog' ? 'bg-muted text-foreground' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200'}`}>
                         {saleLineKindLabels[l.kind]}
                       </span>
+                      {l.is_mounted && <span className={`ml-1 whitespace-nowrap rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-800 dark:bg-violet-900/30 dark:text-violet-200`}>Montado</span>}
                       {l.kind === 'catalog' && <div className="mt-1 text-xs text-muted-foreground">{l.category}</div>}
                     </td>
                     <td className="px-4 py-2.5 text-center">{l.qty}</td>

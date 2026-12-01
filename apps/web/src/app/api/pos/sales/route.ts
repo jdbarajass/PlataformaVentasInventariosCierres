@@ -18,6 +18,8 @@ const saleItemSchema = z
     // El precio debe ser mayor a cero, igual que el software local.
     price_cents: z.number().int().positive(),
     discount_cents: z.number().int().min(0).default(0),
+    // Producto montado (00075): no da comisión a los vendedores.
+    is_mounted: z.boolean().optional().default(false),
   })
   .refine((item) => item.product_id || item.manual_title, {
     message: 'El ítem debe tener product_id o un nombre manual (manual_title)',

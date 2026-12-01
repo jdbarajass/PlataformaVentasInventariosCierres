@@ -34,6 +34,8 @@ interface SaleItem {
   cost_cents: number
   discount_cents: number
   total_cents: number
+  /** Producto montado (00075): no da comisión. Ausente antes de la migración. */
+  is_mounted?: boolean
 }
 interface SalePayment {
   id: string
@@ -69,6 +71,8 @@ interface CartLine {
   price_cents: number
   cost_cents: number
   discount_cents: number
+  /** Producto montado (00075). Se conserva al editar la factura. */
+  is_mounted?: boolean
 }
 interface PaymentSplit {
   key: string
@@ -480,6 +484,7 @@ function VentasDiaContent() {
         price_cents: item.price_cents,
         cost_cents: item.cost_cents,
         discount_cents: item.discount_cents,
+        is_mounted: !!item.is_mounted,
       }))
     )
     setEditPayments(
@@ -594,8 +599,8 @@ function VentasDiaContent() {
         // un nombre", sin importar qué se hubiera editado).
         items: editCart.map((l) =>
           l.product_id
-            ? { product_id: l.product_id, variant_id: l.variant_id, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents }
-            : { product_id: null, variant_id: null, manual_title: l.title.trim(), manual_cost_cents: l.cost_cents, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents }
+            ? { product_id: l.product_id, variant_id: l.variant_id, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents, is_mounted: !!l.is_mounted }
+            : { product_id: null, variant_id: null, manual_title: l.title.trim(), manual_cost_cents: l.cost_cents, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents, is_mounted: !!l.is_mounted }
         ),
         payments: validEditPayments.map((p) => ({
           method: p.method, method_detail: p.method_detail || null,
@@ -1193,6 +1198,7 @@ function VentasDiaContent() {
                           <p className="min-w-0 font-medium">
                             {item.product_title}
                             {item.product_talla && <Badge variant="outline" className="ml-1">{item.product_talla}</Badge>}
+                            {item.is_mounted && <Badge variant="outline" className="ml-1 border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300">Montado</Badge>}
                             {item.qty > 1 && <span className="ml-1 text-xs text-muted-foreground">×{item.qty}</span>}
                           </p>
                           <p className="shrink-0 font-semibold">{formatPrice(item.total_cents)}</p>
@@ -1272,6 +1278,7 @@ function VentasDiaContent() {
                           <td className="px-3 py-2">
                             {item.product_title}
                             {item.product_talla && <Badge variant="outline" className="ml-1">{item.product_talla}</Badge>}
+                            {item.is_mounted && <Badge variant="outline" className="ml-1 border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300">Montado</Badge>}
                             {item.qty > 1 && <span className="ml-1 text-xs text-muted-foreground">×{item.qty}</span>}
                           </td>
                           {canViewProfit && (
@@ -1473,6 +1480,12 @@ function VentasDiaContent() {
                             aria-label="Nombre del producto fuera de catálogo"
                           />
                         )}
+                        <div>
+                          <label className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs touch:min-h-9" title="Producto montado: no da comisión">
+                            <input type="checkbox" checked={!!line.is_mounted} onChange={(e) => setEditCart((prev) => prev.map((l) => l.key === line.key ? { ...l, is_mounted: e.target.checked } : l))} className="h-3 w-3 accent-violet-600" />
+                            Montado
+                          </label>
+                        </div>
                       </div>
                       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`Quitar ${line.title || 'producto'} de la factura`} onClick={() => setEditCart((prev) => prev.filter((l) => l.key !== line.key))}>
                         <Trash2 className="h-4 w-4 text-red-500" />
@@ -1541,6 +1554,12 @@ function VentasDiaContent() {
                               title="Fuera de catálogo — nombre editable"
                             />
                           )}
+                          <div>
+                            <label className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground" title="Producto montado: no da comisión">
+                            <input type="checkbox" checked={!!line.is_mounted} onChange={(e) => setEditCart((prev) => prev.map((l) => l.key === line.key ? { ...l, is_mounted: e.target.checked } : l))} className="h-3 w-3 accent-violet-600" />
+                            Montado
+                          </label>
+                          </div>
                         </td>
                         <td className="px-3 py-2 text-center">
                           <Input

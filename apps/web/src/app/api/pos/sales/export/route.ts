@@ -98,7 +98,8 @@ export async function GET(request: NextRequest) {
         orden: sale.order_number,
         hora: formatBogotaTime(sale.created_at),
         cliente: sale.customer_name || 'Cliente de mostrador',
-        productos: items.map((i: any) => `${i.product_title}${i.product_talla ? ` (T:${i.product_talla})` : ''} x${i.qty}`).join(', '),
+        // "[montado]" (00075): producto montado, no da comisión.
+        productos: items.map((i: any) => `${i.product_title}${i.product_talla ? ` (T:${i.product_talla})` : ''} x${i.qty}${i.is_mounted ? ' [montado]' : ''}`).join(', '),
         cantidad: items.reduce((s: number, i: any) => s + i.qty, 0),
         total: (sale.total_cents || 0) / 100,
         metodos: payments.map((p: any) => methodLabels[p.method] || p.method).join(' + '),

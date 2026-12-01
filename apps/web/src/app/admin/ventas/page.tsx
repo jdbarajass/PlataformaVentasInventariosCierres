@@ -22,6 +22,7 @@ import {
   ArrowLeft,
   RotateCcw,
   Star,
+  Tag,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -77,6 +78,9 @@ interface CartLine {
   // vendedor ya confirmó esto al agregarlo, ver addToCart) — evita volver a
   // preguntar "Stock insuficiente, ¿continuar?" al momento de vender.
   stock_override: boolean
+  // Producto montado (00075): vendido a otro local o mayorista a precio
+  // menor, o que otra tienda nos monta. No da comisión a los vendedores.
+  is_mounted?: boolean
 }
 
 type Method = 'cash' | 'card' | 'nequi' | 'nu' | 'qr' | 'daviplata' | 'addi' | 'sistecredito' | 'other'
@@ -171,6 +175,9 @@ interface SaleSession {
   // quedó abierto un rato — ver docs/UNIFICACION_YJBMOTOCOM.md sección 24.
   saleDate: string
   lastSaleId: string | null
+  // "Montado" encendido: lo que se agregue al carrito entra marcado como
+  // montado. Es de cada pestaña y se apaga al registrar o limpiar la venta.
+  mountMode?: boolean
 }
 
 const newSession = (label: string): SaleSession => ({
@@ -219,6 +226,7 @@ export default function VentasPage() {
   const sessionCounter = useRef(1)
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || sessions[0]
+  const mountMode = !!activeSession.mountMode
 
   const updateActiveSession = useCallback(
     (updater: (s: SaleSession) => SaleSession) => {
@@ -465,7 +473,9 @@ export default function VentasPage() {
     }).format(cents / 100)
 
   const addToCart = (product: ProductResult, variant: ProductVariant | null) => {
-    const key = variant ? `${product.id}:${variant.id}` : product.id
+    // Con "Montado" encendido va en su propia línea (no se suma a una línea
+    // del mismo producto sin montar).
+    const key = (variant ? `${product.id}:${variant.id}` : product.id) + (mountMode ? ':montado' : '')
     const available = variant ? variant.stock_qty : product.stock_qty
     const alreadyInCart = cart.some((l) => l.key === key)
 
@@ -504,6 +514,7 @@ export default function VentasPage() {
               // (create_pos_sale con p_force, ver handleSubmitSale).
               max_stock: available || 999,
               stock_override: available <= 0,
+              is_mounted: mountMode,
             },
           ]
       return { ...s, cart }
@@ -578,6 +589,7 @@ export default function VentasPage() {
           discount_cents: 0,
           max_stock: 999999,
           stock_override: false,
+          is_mounted: mountMode,
         },
       ],
     }))
@@ -601,6 +613,20 @@ export default function VentasPage() {
   const subtotal = cart.reduce((sum, l) => sum + l.qty * l.price_cents, 0)
   const totalDiscount = cart.reduce((sum, l) => sum + l.discount_cents, 0)
   const total = subtotal - totalDiscount
+  const mountedTotal = cart.reduce((sum, l) => sum + (l.is_mounted ? l.qty * l.price_cents - l.discount_cents : 0), 0)
+  const mountModeButton = (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-pressed={mountMode}
+      onClick={() => updateActiveSession((s) => ({ ...s, mountMode: !s.mountMode }))}
+      className={`rounded-lg touch:h-11 ${mountMode ? 'border-violet-500 bg-violet-500/10 text-violet-700 hover:bg-violet-500/20 dark:text-violet-300' : ''}`}
+      title="Montado: venta a otro local o mayorista a precio menor, o producto que otra tienda nos monta. No da comisión."
+    >
+      <Tag className="mr-1 h-3 w-3" /> Montado: {mountMode ? 'Sí' : 'No'}
+    </Button>
+  )
   // Barra fija del carrito en celular (ver facturaRef).
   const cartItemCount = cart.reduce((n, l) => n + l.qty, 0)
   const cartBarVisible = cart.length > 0 && !facturaVisible && !showPaymentModal
@@ -674,6 +700,7 @@ export default function VentasPage() {
     if (!confirm('¿Limpiar esta venta? Se borrará el carrito, el cliente y el método de pago de esta pestaña.')) return
     updateActiveSession((s) => ({
       ...s,
+      mountMode: false,
       cart: [],
       payments: [emptyPayment()],
       customerName: '',
@@ -791,6 +818,7 @@ export default function VentasPage() {
             qty: l.qty,
             price_cents: l.price_cents,
             discount_cents: l.discount_cents,
+            is_mounted: !!l.is_mounted,
           })),
           payments: validPayments.map((p) => ({
             method: p.method,
@@ -1076,9 +1104,23 @@ export default function VentasPage() {
                 </div>
               </div>
             ) : (
-              <Button variant="outline" size="sm" className="rounded-lg touch:h-11" onClick={() => setShowManualForm(true)}>
-                <Plus className="mr-1 h-3 w-3" /> Producto fuera de catálogo
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" className="rounded-lg touch:h-11" onClick={() => setShowManualForm(true)}>
+                  <Plus className="mr-1 h-3 w-3" /> Producto fuera de catálogo
+                </Button>
+                {mountModeButton}
+              </div>
+            )}
+            {showManualForm && (
+              <div className="mt-2">
+                {mountModeButton}
+              </div>
+            )}
+            {mountMode && (
+              <p className="mt-2 text-xs text-violet-700 dark:text-violet-300">
+                Lo que agregues ahora entra como <strong>montado</strong> (venta a otro local o mayorista, o producto que
+                otra tienda nos montó). No da comisión. Apágalo para seguir vendiendo normal.
+              </p>
             )}
           </div>
 
@@ -1287,6 +1329,18 @@ export default function VentasPage() {
                                 Fuera de catálogo
                               </Badge>
                             )}
+                            <label
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs touch:min-h-9 ${line.is_mounted ? 'border-violet-500/40 bg-violet-500/10 font-medium text-violet-700 dark:text-violet-300' : 'text-muted-foreground'}`}
+                              title="Producto montado: venta a otro local o mayorista, o producto que otra tienda nos montó. No da comisión."
+                            >
+                              <input
+                                type="checkbox"
+                                checked={!!line.is_mounted}
+                                onChange={(e) => updateCartLine(line.key, { is_mounted: e.target.checked })}
+                                className="h-3 w-3 accent-violet-600"
+                              />
+                              Montado
+                            </label>
                           </div>
                         </div>
                         <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" aria-label={`Quitar ${line.title} de la venta`} onClick={() => removeCartLine(line.key)}>
@@ -1362,6 +1416,11 @@ export default function VentasPage() {
                 <div className="flex justify-between text-green-500"><span>Descuento</span><span>-{formatPrice(totalDiscount)}</span></div>
               )}
               <div className="flex justify-between border-t pt-2 text-lg font-bold"><span>Total</span><span>{formatPrice(total)}</span></div>
+              {mountedTotal > 0 && (
+                <div className="flex justify-between text-xs text-violet-700 dark:text-violet-300">
+                  <span>Incluye montados (sin comisión)</span><span>{formatPrice(mountedTotal)}</span>
+                </div>
+              )}
               {canViewProfit && (
                 <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
                   <div className="flex justify-between"><span>Costo</span><span>{formatPrice(totalCost)}</span></div>

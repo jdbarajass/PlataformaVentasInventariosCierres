@@ -287,6 +287,10 @@ export interface Database {
           // catálogo (nunca tocan stock) y para filas históricas anteriores
           // a la migración — ahí se sigue usando `qty` como respaldo.
           stock_deducted: number | null
+          // Producto montado (00075): venta a otro local/mayorista o producto
+          // que otra tienda nos monta. No da comisión a los vendedores.
+          // Opcional en el tipo: antes de correr la 00075 la columna no existe.
+          is_mounted?: boolean
         }
         Insert: {
           id?: string
@@ -304,6 +308,7 @@ export interface Database {
           discount_cents?: number
           created_at?: string
           stock_deducted?: number | null
+          is_mounted?: boolean
         }
         Update: {
           order_id?: string

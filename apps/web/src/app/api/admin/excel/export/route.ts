@@ -48,6 +48,7 @@ export async function GET(request: NextRequest) {
               (item.discount_cents || 0) / 100, item.total_cents / 100,
               order.seller?.email || '', order.customer_name || '', order.customer_phone || '',
               order.notes || '', order.payment_status, paymentsStr, commissionTotal,
+              item.is_mounted ? 'Sí' : '',
             ])
           })
         })
