@@ -3347,3 +3347,43 @@ producto.
 de método/categoría quedaba mostrando "Todos" con el filtro aún activo al cambiar de vendedor; una respuesta vieja podía
 pisar el aviso de rango inválido. `tsc`, lint y 302/302 pruebas OK en las dos tiendas. Llevado a YBMOTOCOM igual (solo
 difieren 3 comentarios de `ventas-dia/page.tsx` que nombran su documento).
+
+## 111. Productos montados: no dan comisión (2026-12-01, migración 00075)
+
+Pedido del usuario: un producto **montado** es el que se le vende a un mayorista o a otro local a precio menor, o el
+que otra tienda nos monta (lo pedimos, lo revendemos y le pagamos a esa tienda). Puede ser de la tienda o fuera de
+catálogo. No da comisión a los vendedores, así que hay que marcarlo al vender y poder filtrarlo en los reportes.
+
+**Base de datos — `00075_productos_montados.sql`** (igual en las dos tiendas)
+- `order_items.is_mounted BOOLEAN NOT NULL DEFAULT FALSE`: las ventas existentes quedan "no montado".
+- `create_pos_sale` y `edit_pos_sale`: copia exacta de la 00073 (verificado por script: solo cambian los dos `INSERT`
+  de ítems, que guardan `COALESCE((item->>'is_mounted')::BOOLEAN, FALSE)`). Se guarda en la misma operación atómica.
+  Permisos iguales (solo `service_role`). Idempotente. Al final trae una consulta de verificación.
+
+**Venta**
+- `lib/pos-sale.ts` (`resolveSale`) y los esquemas de `api/pos/sales` (crear) y `api/pos/sales/[id]` (editar) aceptan
+  `is_mounted`. Préstamos (Cobrar / Vender prestado) no lo mandan: quedan no montados.
+- Registrar Venta (`admin/ventas/page.tsx`): botón "Montado: Sí/No" junto a "Producto fuera de catálogo" (es de cada
+  pestaña; lo que se agrega entra montado, en su propia línea; se apaga al vender o limpiar) y casilla "Montado" en
+  cada producto del carrito. La factura muestra "Incluye montados (sin comisión)".
+- Ventas del Día: etiqueta "Montado", casilla al editar la factura (antes de esto, editar habría borrado la marca) y
+  "[montado]" en su Excel.
+
+**Reportes**
+- `lib/sales-lines.ts`: `is_mounted` en cada línea, filtro `mounted` (todos / solo montados / sin montados) y "Por
+  producto" separa el mismo producto montado y sin montar.
+- Rendimiento Vendedores: columna Montados (`mounted_cents`, ya incluida en Tienda / Fuera de catálogo); detalle con
+  selector, tarjeta "Montados (sin comisión)" y etiqueta; Excel con columna Montado y, en el Resumen, filas
+  "Montados (sin comisión)" y "Comisionable (sin montados)" (montados + comisionable = total).
+- Meta y bono del equipo (`api/reports/team-sales`, tarjeta del Dashboard): **no cuentan los montados**; la tarjeta
+  dice cuánto quedó fuera. En YBMOTOCOM el bono es el % de lo vendido, así que el bono tampoco los incluye.
+- Excel general (Exportar/Importar) y respaldo automático: columna "Montado".
+
+**Compatibilidad**: todas las lecturas usan `order_items(*)`, así que si el código se publica antes de correr la
+00075 nada falla (todo sale como no montado); la marca solo se guarda después de correrla. Mi Cuadre, cierres y
+finanzas no cambian: un montado igual entra como venta y como plata.
+
+**Pruebas**: 6 nuevas en `__tests__/lib/productos-montados.test.ts` (308/308). Auditoría en vivo sin la migración:
+YJBMOTOCOM 1.781 cruces OK (incluye Registrar Venta: interruptor, casilla, "Incluye montados" y Limpiar, sin
+registrar ninguna venta; meta del equipo = vendido del mes sin montados), YBMOTOCOM 384 OK. Pantallas tocadas miden
+390 px en celular.

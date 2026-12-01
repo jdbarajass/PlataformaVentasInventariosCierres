@@ -11,7 +11,28 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Exportar por rango y detalle por vendedor (2026-12-01) — hecho y auditado en las dos tiendas, falta el push
+## ⚠️ Productos montados — migración `00075_productos_montados.sql` (2026-12-01) — CORRER EN LAS DOS TIENDAS
+
+Pedido del usuario: marcar los productos **montados** (vendidos a otro local o mayorista a precio menor, o que otra
+tienda nos monta y revendemos) porque **no dan comisión** a los vendedores, y poder filtrarlos en Rendimiento
+Vendedores. Detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 111.
+- Registrar Venta: botón **"Montado: Sí/No"** junto a "Producto fuera de catálogo" (todo lo que se agregue entra
+  montado) y casilla **"Montado"** en cada producto del carrito. Ventas del Día: etiqueta y casilla al editar.
+- Rendimiento Vendedores: columna Montados, filtro y tarjeta en el detalle, columna y filas en el Excel.
+- Meta y bono del equipo (Dashboard): **los montados no cuentan** (la tarjeta dice cuánto quedó fuera).
+- Código ya probado sin la migración (todo sale "no montado", nada falla): YJBMOTOCOM 1.781 cruces OK, YBMOTOCOM
+  384 OK; 308/308 pruebas en las dos. Commits locales: YJBMOTOCOM `5336743`, YBMOTOCOM `c0189f9`.
+- [ ] **YJBMOTOCOM** (Supabase `agwjqetdlgmqtnepaqzj`): correr `supabase/migrations/00075_productos_montados.sql`
+  en el SQL Editor y luego la consulta de verificación del final del archivo (debe dar `true` y `true`).
+- [ ] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): lo mismo, con el archivo de su repo (es idéntico).
+- [ ] Push de los dos repos (después de la migración; si se sube antes no se rompe nada, pero la marca no se
+  guardaría hasta correrla).
+- [ ] Probar en vivo: una venta con un producto marcado como montado → debe salir con la etiqueta en Ventas del Día y
+  en Rendimiento Vendedores, y no sumar en la meta del equipo.
+- Decisión tomada (cambiable): los montados **no cuentan para la meta ni para el bono** del equipo. Si se quiere que
+  cuenten para la meta pero no para el bono, es un cambio pequeño en `api/reports/team-sales`.
+
+## Exportar por rango y detalle por vendedor (2026-12-01) — hecho, auditado y SUBIDO en las dos tiendas
 
 Qué quedó (detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 110):
 - Ventas del Día → "Excel (rango de fechas)": desde/hasta (máx. 366 días), columna Fecha y fila TOTAL sin canceladas.
@@ -29,7 +50,7 @@ Auditoría del 2026-12-01 (script contra los datos reales, solo lectura):
 - Corregido en la auditoría: la página de resumen se ensanchaba a 745 px en celular; filtro activo invisible al cambiar
   de vendedor; respuesta vieja sobre el aviso de rango inválido; ventas HIST- sin pagos ahora dicen "Sin registro".
 - Commits: YJBMOTOCOM `4bd953d`, `43c7801`, `5194aca` + docs; YBMOTOCOM `ac5f6c0`, `2527da4` + docs (autor YBMOTOCOM).
-- [ ] Push de los dos repos (pendiente de cambiar de red).
+- [x] Push de los dos repos (2026-12-01): YJBMOTOCOM `464bb0d..36cfcb1`, YBMOTOCOM `91cbd6b..5448cd8`.
 - [ ] Revisar en Vercel que los dos despliegues terminen y abrir Reportes → Rendimiento Vendedores en cada tienda.
 - [ ] Probar como **vendedor** el Excel por rango (debe salir sin Costo/Ganancia) y que no entre al detalle: no se
   pudo en la auditoría porque la contraseña guardada de `jose@yjbmotocom.com` ya no sirve (la cambiaron).
