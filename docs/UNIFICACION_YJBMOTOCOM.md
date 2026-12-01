@@ -3390,3 +3390,11 @@ finanzas no cambian: un montado igual entra como venta y como plata.
 YJBMOTOCOM 1.781 cruces OK (incluye Registrar Venta: interruptor, casilla, "Incluye montados" y Limpiar, sin
 registrar ninguna venta; meta del equipo = vendido del mes sin montados), YBMOTOCOM 384 OK. Pantallas tocadas miden
 390 px en celular.
+
+**Después de correr la 00075** (las dos tiendas, 2026-12-01, captura del usuario): verificado por API que la columna
+existe, que ningún ítem viejo quedó marcado ni en NULL y que las dos funciones siguen negadas a usuarios con sesión
+(42501). Auditoría con la migración: YJBMOTOCOM 1.787 cruces OK, YBMOTOCOM 389 OK. Se encontró y corrigió un bug del
+carrito: `addToCart` sumaba la unidad a la línea con la misma clave aunque su casilla "Montado" se hubiera cambiado a
+mano; ahora busca una línea del mismo producto/talla **y** con la misma marca, y si la clave ya está ocupada crea
+otra. Hallazgo viejo sin riesgo: queda una versión de 4 parámetros de `create_pos_sale` desde la 00027, sin uso y
+cerrada por la 00065 (ver `docs/PENDIENTES.md`).

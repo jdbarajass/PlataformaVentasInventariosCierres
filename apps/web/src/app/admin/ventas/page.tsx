@@ -473,11 +473,12 @@ export default function VentasPage() {
     }).format(cents / 100)
 
   const addToCart = (product: ProductResult, variant: ProductVariant | null) => {
-    // Con "Montado" encendido va en su propia línea (no se suma a una línea
-    // del mismo producto sin montar).
-    const key = (variant ? `${product.id}:${variant.id}` : product.id) + (mountMode ? ':montado' : '')
+    const baseKey = variant ? `${product.id}:${variant.id}` : product.id
+    const variantId = variant?.id || null
     const available = variant ? variant.stock_qty : product.stock_qty
-    const alreadyInCart = cart.some((l) => l.key === key)
+    // Mismo producto/talla, sin importar si es montado (para no volver a
+    // preguntar "sin stock" por cada unidad extra).
+    const alreadyInCart = cart.some((l) => l.product_id === product.id && l.variant_id === variantId)
 
     // Se pregunta ACÁ, al agregarlo al carrito — no al confirmar la venta al
     // final — para que la confirmación de "sin stock" nunca choque con la
@@ -492,9 +493,16 @@ export default function VentasPage() {
     }
 
     updateActiveSession((s) => {
-      const existing = s.cart.find((l) => l.key === key)
+      // La unidad se suma solo a una línea del mismo producto/talla Y con la
+      // misma marca de montado que el botón "Montado" (la casilla de cada
+      // línea se puede cambiar a mano, así que no basta con la clave).
+      const existing = s.cart.find(
+        (l) => l.product_id === product.id && l.variant_id === variantId && !!l.is_mounted === mountMode
+      )
+      let key = baseKey + (mountMode ? ':montado' : '')
+      if (!existing && s.cart.some((l) => l.key === key)) key = `${key}:${crypto.randomUUID()}`
       const cart = existing
-        ? s.cart.map((l) => (l.key === key ? { ...l, qty: l.qty + 1 } : l))
+        ? s.cart.map((l) => (l.key === existing.key ? { ...l, qty: l.qty + 1 } : l))
         : [
             ...s.cart,
             {

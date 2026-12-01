@@ -11,7 +11,7 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## ⚠️ Productos montados — migración `00075_productos_montados.sql` (2026-12-01) — CORRER EN LAS DOS TIENDAS
+## Productos montados — migración `00075_productos_montados.sql` (2026-12-01) — CORRIDA EN LAS DOS, falta el push
 
 Pedido del usuario: marcar los productos **montados** (vendidos a otro local o mayorista a precio menor, o que otra
 tienda nos monta y revendemos) porque **no dan comisión** a los vendedores, y poder filtrarlos en Rendimiento
@@ -22,16 +22,27 @@ Vendedores. Detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 111.
 - Meta y bono del equipo (Dashboard): **los montados no cuentan** (la tarjeta dice cuánto quedó fuera).
 - Código ya probado sin la migración (todo sale "no montado", nada falla): YJBMOTOCOM 1.781 cruces OK, YBMOTOCOM
   384 OK; 308/308 pruebas en las dos. Commits locales: YJBMOTOCOM `5336743`, YBMOTOCOM `c0189f9`.
-- [ ] **YJBMOTOCOM** (Supabase `agwjqetdlgmqtnepaqzj`): correr `supabase/migrations/00075_productos_montados.sql`
-  en el SQL Editor y luego `scripts/verificar-migracion-00075.sql` (debe dar una fila con las tres columnas en `true`).
-- [ ] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): lo mismo, con los archivos de su repo (son idénticos).
-- [ ] Push de los dos repos (después de la migración; si se sube antes no se rompe nada, pero la marca no se
-  guardaría hasta correrla).
+- [x] **YJBMOTOCOM** (Supabase `agwjqetdlgmqtnepaqzj`): 00075 corrida por el usuario el 2026-12-01 (captura del SQL
+  Editor: "Success. No rows returned", proyecto correcto en la URL).
+- [x] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): 00075 corrida por el usuario el 2026-12-01 (misma evidencia).
+- [x] Verificado por API, solo lectura, en las dos: la columna `order_items.is_mounted` existe; ningún ítem viejo quedó
+  marcado ni en NULL (YJB 1.377 ítems, YB 52); `create_pos_sale` y `edit_pos_sale` siguen negadas a usuarios con
+  sesión (42501: solo el servidor). `scripts/verificar-migracion-00075.sql` queda para revisarlo en el SQL Editor.
+- [x] Auditoría en vivo con la migración: YJBMOTOCOM **1.787 cruces OK**, YBMOTOCOM **389 OK**, 0 fallas; 308/308
+  pruebas en las dos.
+- [x] Bug encontrado y corregido en la auditoría: en Registrar Venta, una unidad nueva con "Montado: Sí" se sumaba a
+  una línea del mismo producto desmarcada a mano (y al revés). Ahora solo se suma a una línea con la misma marca;
+  probado en vivo sin registrar ventas.
+- [ ] Push de los dos repos.
 - [ ] Probar en vivo: una venta con un producto marcado como montado → debe salir con la etiqueta en Ventas del Día y
   en Rendimiento Vendedores, y no sumar en la meta del equipo.
 - Préstamos → "Nos prestan" → **Lo vendí**: la venta sale marcada como montado automáticamente (pedido del usuario).
 - Los montados **sí suman** en el total de ventas, Ventas del Día, Cierres, Finanzas e Ingresos de Rendimiento
   Vendedores; solo se excluyen de la meta y el bono del equipo.
+- Hallazgo viejo (no lo causó este cambio): desde la 00027 convive en las dos bases una versión de
+  `create_pos_sale` de 4 parámetros (sin `p_created_at`) que nunca se borró. La app no la usa (todas las llamadas
+  mandan 5 parámetros, también "Lo vendí" y "Cobrar") y la 00065 le quitó el permiso público, así que no es un
+  riesgo. Limpieza opcional a futuro: `DROP FUNCTION public.create_pos_sale(JSONB, JSONB, JSONB, BOOLEAN);`.
 - Decisión tomada (cambiable): los montados **no cuentan para la meta ni para el bono** del equipo. Si se quiere que
   cuenten para la meta pero no para el bono, es un cambio pequeño en `api/reports/team-sales`.
 
