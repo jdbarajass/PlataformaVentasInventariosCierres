@@ -55,6 +55,7 @@ export interface SaleLineOrder {
     discount_cents: number | null
     total_cents: number
     cost_cents: number | null
+    product: { category: { name: string } | null } | null
   }>
   payments: Array<{ method: string }>
 }
@@ -77,17 +78,26 @@ export interface SaleLine {
   total_cents: number
   cost_cents: number
   methods: string
+  /** Métodos de pago de la venta (claves: cash, card, nequi…). */
+  method_keys: string[]
+  /** Categoría del producto; los ítems fuera de catálogo van en OFF_CATALOG_CATEGORY. */
+  category: string
 }
+
+export const OFF_CATALOG_CATEGORY = 'Fuera de catálogo'
+export const NO_CATEGORY = 'Sin categoría'
 
 /** Columnas que necesita toOrderLines (para el select de Supabase). */
 export const SALE_LINE_ORDER_SELECT =
   'id, order_number, created_at, customer_name, seller_id, ' +
   'seller:users!orders_seller_id_fkey(id, name, email), ' +
-  'order_items(id, product_id, product_title, product_talla, qty, price_cents, discount_cents, total_cents, cost_cents), ' +
+  'order_items(id, product_id, product_title, product_talla, qty, price_cents, discount_cents, total_cents, cost_cents, ' +
+  'product:products(category:categories(name))), ' +
   'payments(method)'
 
 export function toOrderLines(order: SaleLineOrder): SaleLine[] {
-  const methods = Array.from(new Set((order.payments || []).map((p) => paymentMethodLabels[p.method] || p.method))).join(' + ')
+  const methodKeys = Array.from(new Set((order.payments || []).map((p) => p.method)))
+  const methods = methodKeys.map((m) => paymentMethodLabels[m] || m).join(' + ')
   const sellerName = order.seller?.name || order.seller?.email || 'Sin vendedor asignado'
   return (order.order_items || []).map((i) => ({
     id: i.id,
@@ -107,6 +117,8 @@ export function toOrderLines(order: SaleLineOrder): SaleLine[] {
     total_cents: i.total_cents,
     cost_cents: i.qty * (i.cost_cents || 0),
     methods,
+    method_keys: methodKeys,
+    category: i.product_id ? i.product?.category?.name || NO_CATEGORY : OFF_CATALOG_CATEGORY,
   }))
 }
 
@@ -128,12 +140,76 @@ export function sumLines(lines: SaleLine[]): SaleLineTotals {
   }
 }
 
-/** Filtro por tipo (tienda / fuera de catálogo) y por texto en el producto. */
-export function filterLines(lines: SaleLine[], kind: SaleLineFilter, q: string): SaleLine[] {
-  const needle = q.trim().toLowerCase()
+export interface SaleLineFilters {
+  /** Tienda / fuera de catálogo. */
+  kind: SaleLineFilter
+  /** Texto en el producto o el número de factura. */
+  q: string
+  /** Clave del método de pago ('' = todos). Una venta con pago combinado entra en cada uno de sus métodos. */
+  method: string
+  /** Nombre de la categoría ('' = todas). */
+  category: string
+  /** Solo ítems con descuento. */
+  discountOnly: boolean
+}
+
+export const EMPTY_FILTERS: SaleLineFilters = { kind: 'all', q: '', method: '', category: '', discountOnly: false }
+
+export function hasActiveFilters(f: SaleLineFilters): boolean {
+  return f.kind !== 'all' || f.q.trim() !== '' || f.method !== '' || f.category !== '' || f.discountOnly
+}
+
+/** Descripción corta de los filtros activos (para el Excel). */
+export function describeFilters(f: SaleLineFilters): string {
+  const parts: string[] = []
+  if (f.kind !== 'all') parts.push(saleLineKindLabels[f.kind])
+  if (f.method) parts.push(`pago ${paymentMethodLabels[f.method] || f.method}`)
+  if (f.category) parts.push(`categoría ${f.category}`)
+  if (f.discountOnly) parts.push('solo con descuento')
+  if (f.q.trim()) parts.push(`búsqueda "${f.q.trim()}"`)
+  return parts.length ? parts.join(' · ') : 'Sin filtro (todas)'
+}
+
+export function filterLines(lines: SaleLine[], f: SaleLineFilters): SaleLine[] {
+  const needle = f.q.trim().toLowerCase()
   return lines.filter(
     (l) =>
-      (kind === 'all' || l.kind === kind) &&
+      (f.kind === 'all' || l.kind === f.kind) &&
+      (!f.method || l.method_keys.includes(f.method)) &&
+      (!f.category || l.category === f.category) &&
+      (!f.discountOnly || l.discount_cents > 0) &&
       (!needle || l.product_title.toLowerCase().includes(needle) || l.order_number.toLowerCase().includes(needle))
   )
+}
+
+export interface ProductGroup {
+  key: string
+  product_title: string
+  talla: string | null
+  kind: SaleLineKind
+  category: string
+  qty: number
+  orders: number
+  total_cents: number
+  cost_cents: number
+}
+
+/** Agrupa las líneas por producto + talla (vista "Por producto"), de más a menos vendido en plata. */
+export function groupByProduct(lines: SaleLine[]): ProductGroup[] {
+  const map = new Map<string, ProductGroup & { orderIds: Set<string> }>()
+  for (const l of lines) {
+    const key = `${l.kind}|${l.product_title.trim().toLowerCase()}|${l.talla || ''}`
+    let g = map.get(key)
+    if (!g) {
+      g = { key, product_title: l.product_title, talla: l.talla, kind: l.kind, category: l.category, qty: 0, orders: 0, total_cents: 0, cost_cents: 0, orderIds: new Set() }
+      map.set(key, g)
+    }
+    g.qty += l.qty
+    g.total_cents += l.total_cents
+    g.cost_cents += l.cost_cents
+    g.orderIds.add(l.order_id)
+  }
+  return Array.from(map.values())
+    .map(({ orderIds, ...g }) => ({ ...g, orders: orderIds.size }))
+    .sort((a, b) => b.total_cents - a.total_cents || b.qty - a.qty)
 }

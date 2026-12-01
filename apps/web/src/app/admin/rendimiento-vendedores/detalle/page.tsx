@@ -8,7 +8,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Download, Loader2, Lock, Search } from 'lucide-react'
+import { ArrowLeft, Download, Loader2, Lock, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/lib/auth-context'
@@ -17,8 +17,8 @@ import { bogotaDateStr } from '@/lib/bogota-time'
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import {
-  filterLines, saleLineKindLabels, sumLines,
-  type SaleLine, type SaleLineFilter, type SaleLineTotals,
+  EMPTY_FILTERS, filterLines, groupByProduct, hasActiveFilters, paymentMethodLabels, saleLineKindLabels, sumLines,
+  type SaleLine, type SaleLineFilter, type SaleLineFilters, type SaleLineTotals,
 } from '@/lib/sales-lines'
 
 const formatPrice = (cents: number) =>
@@ -75,6 +75,11 @@ function DetalleVendedor() {
   const to = useDebouncedValue(toInput)
   const [kind, setKind] = useState<SaleLineFilter>('all')
   const [q, setQ] = useState('')
+  const [method, setMethod] = useState('')
+  const [category, setCategory] = useState('')
+  const [discountOnly, setDiscountOnly] = useState(false)
+  // Detalle (un renglón por ítem) o agrupado por producto (qué se vendió más).
+  const [view, setView] = useState<'lines' | 'products'>('lines')
 
   const [lines, setLines] = useState<SaleLine[]>([])
   const [sellerName, setSellerName] = useState('')
@@ -131,15 +136,33 @@ function DetalleVendedor() {
     catalog: sumLines(lines.filter((l) => l.kind === 'catalog')),
     off: sumLines(lines.filter((l) => l.kind === 'off_catalog')),
   }), [lines])
-  const filtered = useMemo(() => filterLines(lines, kind, q), [lines, kind, q])
+  const filters: SaleLineFilters = useMemo(() => ({ kind, q, method, category, discountOnly }), [kind, q, method, category, discountOnly])
+  const filtered = useMemo(() => filterLines(lines, filters), [lines, filters])
   const filteredTotals = useMemo(() => sumLines(filtered), [filtered])
-  const isFiltered = kind !== 'all' || q.trim() !== ''
+  const productGroups = useMemo(() => (view === 'products' ? groupByProduct(filtered) : []), [view, filtered])
+  const isFiltered = hasActiveFilters(filters)
+  // Opciones de los selectores: solo lo que aparece en el rango cargado.
+  const methodOptions = useMemo(
+    () => Array.from(new Set(lines.flatMap((l) => l.method_keys))).sort((a, b) => (paymentMethodLabels[a] || a).localeCompare(paymentMethodLabels[b] || b, 'es')),
+    [lines]
+  )
+  const categoryOptions = useMemo(() => Array.from(new Set(lines.map((l) => l.category))).sort((a, b) => a.localeCompare(b, 'es')), [lines])
+  const clearFilters = () => {
+    setKind(EMPTY_FILTERS.kind)
+    setQ('')
+    setMethod('')
+    setCategory('')
+    setDiscountOnly(false)
+  }
 
   const handleExport = async () => {
     if (!session?.access_token) return
     try {
       setExporting(true)
       const params = new URLSearchParams({ seller, from, to, type: kind, q: q.trim(), format: 'xlsx' })
+      if (method) params.set('method', method)
+      if (category) params.set('category', category)
+      if (discountOnly) params.set('discount', '1')
       const res = await fetch(`/api/reports/seller-sales?${params}`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       })
@@ -230,11 +253,48 @@ function DetalleVendedor() {
             </button>
           ))}
         </div>
-        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+        <div className="relative min-w-[14rem] flex-1 max-sm:basis-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto o factura" aria-label="Buscar producto o factura" className="rounded-lg pl-9 touch:h-11" />
         </div>
+        <div className="flex gap-3 max-sm:w-full">
+          <select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Método de pago" className={`h-10 rounded-lg border bg-background px-2 text-sm touch:h-11 max-sm:min-w-0 max-sm:flex-1 ${method ? 'border-primary' : ''}`}>
+            <option value="">Todos los pagos</option>
+            {methodOptions.map((m) => <option key={m} value={m}>{paymentMethodLabels[m] || m}</option>)}
+          </select>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Categoría" className={`h-10 rounded-lg border bg-background px-2 text-sm touch:h-11 max-sm:min-w-0 max-sm:flex-1 ${category ? 'border-primary' : ''}`}>
+            <option value="">Todas las categorías</option>
+            {categoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <label className="flex cursor-pointer items-center gap-2 text-sm touch:min-h-11">
+          <input type="checkbox" checked={discountOnly} onChange={(e) => setDiscountOnly(e.target.checked)} className="h-4 w-4 accent-primary" />
+          Solo con descuento
+        </label>
+        {isFiltered && (
+          <Button variant="ghost" size="sm" onClick={clearFilters} className="rounded-lg touch:h-11">
+            <X className="mr-1 h-4 w-4" /> Limpiar filtros
+          </Button>
+        )}
+        <div className="inline-flex rounded-lg border bg-card p-1 lg:ml-auto" role="group" aria-label="Vista">
+          {([['lines', 'Detalle'], ['products', 'Por producto']] as const).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              aria-pressed={view === v}
+              className={`rounded-md px-3 py-1.5 text-sm transition-colors touch:min-h-11 ${view === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
+      {method && (
+        <p className="-mt-3 text-xs text-muted-foreground">
+          Una venta con pago combinado (ej. Datáfono + Efectivo) aparece completa en cada uno de sus métodos.
+        </p>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center p-12">
@@ -245,6 +305,53 @@ function DetalleVendedor() {
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border bg-card p-8 text-center text-muted-foreground">
           {lines.length === 0 ? 'No hay ventas en este rango.' : 'Ninguna venta coincide con el filtro.'}
+        </div>
+      ) : view === 'products' ? (
+        <div className="rounded-xl border bg-card">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-sm">
+              <thead>
+                <tr className="border-b text-left text-muted-foreground">
+                  <th className="px-4 py-3 font-medium">Producto</th>
+                  <th className="px-4 py-3 font-medium">Categoría</th>
+                  <th className="px-4 py-3 text-center font-medium">Unidades</th>
+                  <th className="px-4 py-3 text-center font-medium">Ventas</th>
+                  <th className="px-4 py-3 text-right font-medium">Total</th>
+                  <th className="px-4 py-3 text-right font-medium">Ganancia</th>
+                </tr>
+              </thead>
+              <tbody>
+                {productGroups.map((g) => (
+                  <tr key={g.key} className="border-b align-top last:border-0">
+                    <td className="px-4 py-2.5">
+                      {g.product_title}
+                      {g.talla && <span className="ml-1 text-xs text-muted-foreground">(T: {g.talla})</span>}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${g.kind === 'catalog' ? 'bg-muted text-foreground' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200'}`}>
+                        {g.category}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-center">{g.qty}</td>
+                    <td className="px-4 py-2.5 text-center text-muted-foreground">{g.orders}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right font-medium">{formatPrice(g.total_cents)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right text-muted-foreground">{formatPrice(g.total_cents - g.cost_cents)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 bg-muted/30 font-bold">
+                  <td className="px-4 py-3" colSpan={2}>
+                    Total {isFiltered ? 'filtrado' : ''} ({productGroups.length} {productGroups.length === 1 ? 'producto' : 'productos'})
+                  </td>
+                  <td className="px-4 py-3 text-center">{filteredTotals.units}</td>
+                  <td className="px-4 py-3 text-center">{filteredTotals.orders}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right">{formatPrice(filteredTotals.total_cents)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right">{formatPrice(filteredTotals.total_cents - filteredTotals.cost_cents)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       ) : (
         <div className="rounded-xl border bg-card">
@@ -285,6 +392,7 @@ function DetalleVendedor() {
                       <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${l.kind === 'catalog' ? 'bg-muted text-foreground' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200'}`}>
                         {saleLineKindLabels[l.kind]}
                       </span>
+                      {l.kind === 'catalog' && <div className="mt-1 text-xs text-muted-foreground">{l.category}</div>}
                     </td>
                     <td className="px-4 py-2.5 text-center">{l.qty}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-right font-medium">{formatPrice(l.total_cents)}</td>
