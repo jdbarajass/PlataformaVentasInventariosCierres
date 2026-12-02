@@ -16,9 +16,14 @@
 Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 115. Todo OK en las dos: compilación de producción, `tsc`, lint,
 pruebas (318/318 y 321/321), lógica de la base 62/62 y datos reales de YJBMOTOCOM. Corregido el bug de las 16 rutas
 que respondían 500 en vez de 400 con datos inválidos, y llevado a YBMOTOCOM el arreglo del Dashboard de la sección 108.
-- [ ] YBMOTOCOM: desde aquí no hay llave de su base para revisar sus datos reales. Para hacerlo, pegar
-  `scripts/auditoria-ventas/diagnostico.sql` (repo de YJBMOTOCOM) en el SQL Editor de `ccoehayafcvfrnqnuhfa` y mandar
-  la captura; cada fila debe dar 0 casos.
+- [x] YBMOTOCOM, datos reales (2026-12-02): el usuario corrió `scripts/auditoria-ventas/diagnostico.sql` en
+  `ccoehayafcvfrnqnuhfa` y pegó el resultado completo (JSON). **Filas 1 a 11 en 0** (desembolsos al día, ninguna
+  cancelación o edición con plata o stock doble, cero pagos sin cuenta o con cuenta distinta, nada vendido sin talla).
+  Filas 19 a 23 también en 0 (stock = suma de tallas, sin cambios de stock sin movimiento, cambios completos). Las
+  demás son informativas: 1 ítem manual (2 u.), 4 préstamos a otros almacenes de antes de la 00059 (siguen contando
+  en stock), 1 préstamo recibido pendiente, 1 ítem vendido con 1 unidad más de la que había en el sistema (descuadre
+  previo de inventario, no de la app), 2 ventas canceladas ($90.000, devolvieron stock), 4 ediciones en 3 ventas y
+  la fila 24 de referencia (saldo inicial implícito $0).
 - Sabido, no se toca: 38 ventas del historial importado (`HIST-`, julio) de YJBMOTOCOM no cuadran total vs. pagos (34
   se importaron sin pagos). Ninguna venta hecha en la app tiene ese problema.
 - En este PC, `apps/web/package-lock.json` de YJBMOTOCOM aparece modificado desde antes (una entrada opcional de
