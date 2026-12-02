@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, ChevronRight, Loader2, ScanSearch } from 'lucide-react'
+import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useLatestRequest } from '@/lib/use-latest-request'
@@ -12,8 +12,8 @@ import {
   type AbcClass, type RadiografiaCompras, type RxProductRow,
 } from '@/lib/reports/radiografia-compras'
 
-// Reportes → Radiografía del negocio, Fase 1 "Comprar mejor"
-// (docs/RADIOGRAFIA_NEGOCIO.md). El cálculo vive en
+// Reportes → Radiografía del negocio → "¿Qué comprar?" (Fase 1 "Comprar mejor",
+// docs/RADIOGRAFIA_NEGOCIO.md). El cálculo vive en
 // lib/reports/radiografia-compras.ts y lo hace /api/reports/radiografia.
 // Solo admin (lo decide la página de Reportes; el API también lo exige).
 
@@ -138,16 +138,8 @@ export function RadiografiaComprasSection({
   }, [data, abcFilter, search])
 
   const header = (
-    <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h2 className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
-          <ScanSearch className="h-5 w-5 text-cyan-500" aria-hidden />
-          Radiografía: ¿qué conviene comprar?
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Ventas del rango elegido arriba · el stock es el de hoy · solo lo ve el administrador
-        </p>
-      </div>
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-muted-foreground">Ventas del rango elegido · el stock es el de hoy</p>
       <Link href="/admin/finanzas?tab=inventario" className="text-sm text-cyan-600 hover:underline dark:text-cyan-400">
         Plata quieta, rotación y categorías → Finanzas · Inventario
       </Link>
@@ -156,21 +148,21 @@ export function RadiografiaComprasSection({
 
   if (loading && !data) {
     return (
-      <section className="space-y-4" aria-busy>
+      <div className="space-y-4" aria-busy>
         {header}
         <div className="flex h-40 items-center justify-center rounded-xl border bg-card"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-      </section>
+      </div>
     )
   }
   if (loadError) {
     return (
-      <section className="space-y-4">
+      <div className="space-y-4">
         {header}
         <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center">
           <p className="text-sm text-muted-foreground">{loadError}</p>
           <Button variant="outline" className="rounded-lg" onClick={fetchData}>Reintentar</Button>
         </div>
-      </section>
+      </div>
     )
   }
   if (!data) return null
@@ -180,7 +172,7 @@ export function RadiografiaComprasSection({
   const stockText = (p: RxProductRow) => (p.deleted ? 'borrado' : `stock ${units(p.stock || 0)}`)
 
   return (
-    <section className={`space-y-4 sm:space-y-6 ${loading ? 'opacity-60 transition-opacity' : ''}`} aria-busy={loading}>
+    <div className={`space-y-4 sm:space-y-6 ${loading ? 'opacity-60 transition-opacity' : ''}`} aria-busy={loading}>
       {header}
 
       {t.productsSold === 0 ? (
@@ -426,6 +418,6 @@ export function RadiografiaComprasSection({
           </div>
         </>
       )}
-    </section>
+    </div>
   )
 }

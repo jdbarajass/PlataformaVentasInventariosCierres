@@ -12,7 +12,7 @@ import { bogotaDateStr, bogotaDayRange, bogotaHour, BOGOTA_TZ } from '@/lib/bogo
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { utilityExpenseCents, fixedMonthlyTotalCents, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
-import { RadiografiaComprasSection } from '@/components/reportes/radiografia-compras'
+import { RadiografiaNegocio } from '@/components/reportes/radiografia-negocio'
 import { fetchAll } from '@/lib/finance/queries'
 
 // "YYYY-MM-DD" sin hora se interpreta como medianoche UTC — formatearlo
@@ -645,10 +645,10 @@ export default function ReportsPage() {
         </Card>
       )}
 
-      {/* Radiografía del negocio, Fase 1 "Comprar mejor" (docs/RADIOGRAFIA_NEGOCIO.md).
-          Usa costo y ganancia: solo Admin (el API también lo exige). */}
+      {/* Radiografía del negocio (docs/RADIOGRAFIA_NEGOCIO.md), una pestaña por
+          fase. Usa costo y ganancia: solo Admin (cada API también lo exige). */}
       {canViewProfit && (
-        <RadiografiaComprasSection accessToken={session?.access_token} dateFrom={dateFrom} dateTo={dateTo} />
+        <RadiografiaNegocio accessToken={session?.access_token} dateFrom={dateFrom} dateTo={dateTo} />
       )}
     </div>
   )

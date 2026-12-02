@@ -1,7 +1,7 @@
 # Radiografía del negocio — métricas para vender más (propuesta, 2026-12-02)
 
-> Estado: **Fase 1 hecha y probada en YJBMOTOCOM (2026-12-02), commit local sin subir; falta replicarla en
-> YBMOTOCOM.** Fases 2 y 3 pendientes. El usuario pidió ponerla en **Reportes** e ir fase por fase, probando
+> Estado: **Fases 1 y 2 hechas y probadas en las dos tiendas (2026-12-02), commits locales sin subir.** Fase 3
+> pendiente. El usuario pidió ponerla en **Reportes** e ir fase por fase, probando
 > cada una de punta a punta antes de seguir.
 > Aplica a las dos tiendas (YJBMOTOCOM y YBMOTOCOM): lo que se construya se replica en las dos.
 > Pedido del usuario: "¿hay métricas del negocio, como mejores horas de venta o qué productos se venden más?
@@ -122,3 +122,43 @@ agotados (casi todos cascos); 8 con una talla agotada (sobre todo M); margen de 
 39 % de lo vendido pero solo el 23 % del stock (Falta) y la **S** el 6 % frente al 19 % (Sobra).
 Con un año, el ABC solo cubre $105,9 M de $173,8 M: el resto es fuera de catálogo (sobre todo el historial importado
 del software local, que no tiene producto enlazado).
+
+## 5. Fase 2 — "Vender a la hora correcta" (hecha 2026-12-02)
+
+Dónde: Reportes → Radiografía del negocio, que desde esta fase va en **pestañas**: "¿Qué comprar?" (Fase 1) y
+"¿Cuándo se vende?" (Fase 2). Solo se carga la pestaña abierta. Mismo rango de fechas de arriba; si el rango llega al
+futuro, se corta en hoy.
+
+Qué muestra:
+- **Comparación** contra los N días inmediatamente anteriores (mismo largo) y contra las mismas fechas del año pasado
+  (29 de febrero → 28): ventas, número de ventas, ticket promedio y ganancia, con % de cambio. Si el periodo de
+  comparación no tiene ventas, lo dice en una línea (hoy pasa con el año pasado: la app tiene ventas desde dic. 2025).
+- **Mejor día de la semana** (promedio por día), **hora que más vende** y **hora más floja** con la tienda abierta
+  (sin contar la primera ni la última hora con ventas; solo si hay ventas y 4 horas o más).
+- **Mapa de calor** con horas en filas y días en columnas (caben los 7 en celular): promedio por cada vez que ese día
+  de la semana aparece en el rango, en plata (miles de pesos) o en número de ventas; fila final con el promedio del día.
+- **Efecto quincena**: venta promedio por día en inicio de mes (último día y 1 al 5), quincena (15 al 20) y resto,
+  contando los días sin venta con $0; % contra el resto del mes.
+- **Entre semana, sábado, domingo y festivo** (tabla `colombian_holidays`, 00055; el festivo manda sobre el día de la
+  semana): promedio por día y % contra lunes a viernes.
+
+Código: `lib/reports/radiografia-ventas.ts` (cálculo puro), `app/api/reports/radiografia-ventas/route.ts` (GET, solo
+admin, rango máx. 366 días; trae por separado el periodo actual, el anterior y el del año pasado, porque con rangos
+largos el anterior y el del año pasado se cruzan y mezclarlos contaría ventas dos veces), `components/reportes/
+radiografia-ventas.tsx` y `components/reportes/radiografia-negocio.tsx` (pestañas). Sin migraciones.
+
+Pruebas:
+- `__tests__/lib/radiografia-ventas.test.ts` (12) y `__tests__/api/reports-radiografia-ventas.test.ts` (7); suite
+  360/360, `tsc` y lint OK. Una prueba encontró un error antes de publicar: sin ventas salía una "hora más floja"
+  del horario por defecto; corregido.
+- Datos reales de YJBMOTOCOM: **500 cruces OK, 0 fallas** en 6 rangos (30, 90 y 366 días, noviembre, diciembre que
+  llega al futuro y hoy): totales de los tres periodos, % de cambio, veces de cada día, cada celda del mapa, horas del
+  mapa, partes del mes, tipos de día y festivos, contra un recálculo independiente desde la base. La Fase 1 sigue en
+  995 cruces OK.
+- Navegador con sesión de admin, escritorio 1440 y celular 390: pestañas, cambio plata/número de ventas, cambio de
+  rango con la pestaña abierta, mapa de calor sin desplazamiento lateral en celular, sin errores de consola.
+
+Datos reales que salieron (31 días al 2026-12-02, YJBMOTOCOM): ventas +2,5 % contra los 31 días anteriores pero
+12,5 % menos ventas (el ticket promedio subió 17,1 %) y la ganancia bajó 11,3 %; la hora que más vende es de 3 a 4
+p. m. (23,3 % de la venta); la más floja de 10 a 11 a. m.; **la quincena (15 al 20) vendió 49 % menos por día que el
+resto del mes** y el inicio de mes 25 % más; sábados, domingos y festivos venden más por día que entre semana.

@@ -3515,3 +3515,14 @@ completo, definiciones y pruebas en `docs/RADIOGRAFIA_NEGOCIO.md` sección 4.
 - Bug viejo corregido: Reportes cortaba en 1000 ventas (perdía las más recientes en rangos largos); ahora pagina.
 - `__tests__/helpers/supabase-mock.ts` gana `lt`, `is` y `range` (no cambia las pruebas existentes).
 - Pruebas: 341/341; datos reales 995 cruces OK; navegador escritorio y celular sin errores.
+
+## 118. Radiografía del negocio, Fase 2 "Vender a la hora correcta" (2026-12-02)
+
+Detalle, definiciones y pruebas en `docs/RADIOGRAFIA_NEGOCIO.md` sección 5.
+- La Radiografía de Reportes pasa a pestañas: "¿Qué comprar?" (Fase 1) y "¿Cuándo se vende?" (Fase 2).
+- Nueva pestaña: comparación con el periodo anterior y con el año pasado, mejor día, hora pico y hora floja, mapa de
+  calor día × hora (promedio por día de la semana), efecto quincena y entre semana / fin de semana / festivo.
+- `GET /api/reports/radiografia-ventas` + `lib/reports/radiografia-ventas.ts` + `components/reportes/
+  radiografia-ventas.tsx` + `radiografia-negocio.tsx`. Sin migraciones (usa `colombian_holidays` de la 00055).
+- Pruebas: 360/360; datos reales 500 cruces OK (Fase 1 sigue en 995); navegador escritorio y celular sin errores.
+- Fase 1 replicada en YBMOTOCOM (sección de estado de ese repo).
