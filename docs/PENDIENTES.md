@@ -24,6 +24,14 @@ que respondían 500 en vez de 400 con datos inválidos, y llevado a YBMOTOCOM el
   en stock), 1 préstamo recibido pendiente, 1 ítem vendido con 1 unidad más de la que había en el sistema (descuadre
   previo de inventario, no de la app), 2 ventas canceladas ($90.000, devolvieron stock), 4 ediciones en 3 ventas y
   la fila 24 de referencia (saldo inicial implícito $0).
+  - Fila 15 revisada con el usuario (2026-12-02, capturas): es el **CASCO ICH 451 CAMALEÓN** (sin tallas), factura
+    `YBM-20261201-016…` del 01-dic. Movimientos: 5:24:58 pm venta forzada con stock 0 (descontó 0), 5:30:26 pm ajuste
+    +2 (llegaron 2), 5:30:36 pm ajuste −1 (el ya vendido) → queda en 1. La vendedora lo corrigió a mano; no hay
+    descuadre. La fila 15 lo seguirá contando porque mira la venta, no el ajuste posterior. Los ajustes quedaron sin
+    nota: conviene escribir "vendido antes de ingresarlo" en esos casos.
+  - Tiempos de desembolso confirmados en la 00068 (vigente): Datáfono = siguiente día hábil (con festivos); Addi =
+    +7 días de calendario si es lunes a viernes, +9 si es sábado o domingo (sin festivos); SisteCrédito = día 1 del
+    mes subsiguiente al de la venta. Cada plataforma tiene su regla; la fila 1 en 0 significa que ninguna pasó su fecha.
 - Sabido, no se toca: 38 ventas del historial importado (`HIST-`, julio) de YJBMOTOCOM no cuadran total vs. pagos (34
   se importaron sin pagos). Ninguna venta hecha en la app tiene ese problema.
 - En este PC, `apps/web/package-lock.json` de YJBMOTOCOM aparece modificado desde antes (una entrada opcional de
