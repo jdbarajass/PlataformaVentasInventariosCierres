@@ -34,8 +34,9 @@ Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando c
 - [x] Correo de relleno por tienda (2026-12-02, sin migración): las ventas de mostrador nuevas de YBMOTOCOM quedan
   con `mostrador@ybmotocom.com` (antes `mostrador@yjbmotocom.com`). El Dashboard muestra "Cliente de mostrador" en vez
   del correo de relleno en las dos tiendas. Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 120.
-- [ ] YBMOTOCOM: correr `scripts/correo-mostrador-ybmotocom.sql` (repo de YBMOTOCOM) en su SQL Editor para pasar las
-  ventas viejas al correo nuevo (opcional: ya no se ven en pantalla). El push ya se hizo: se puede correr.
+- [x] YBMOTOCOM: `scripts/correo-mostrador-ybmotocom.sql` corrido por el usuario el 2026-12-02 (captura del SQL Editor
+  en `ccoehayafcvfrnqnuhfa`, verificación final 0). Verificado por API, solo lectura: 0 ventas con
+  `mostrador@yjbmotocom.com` y las 31 ventas de mostrador (pagadas y canceladas) con `mostrador@ybmotocom.com`.
 - [x] YBMOTOCOM, dato (2026-12-02): CASCO XTRONG R1 pasado de Accesorios a **Cascos** por script con la llave de
   servicio (solo `category_id`), a pedido del usuario; queda en Auditoría (`product_updated`). El código de barras no
   cambia.
