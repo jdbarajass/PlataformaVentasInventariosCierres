@@ -12,6 +12,8 @@ import { bogotaDateStr, bogotaDayRange, bogotaHour, BOGOTA_TZ } from '@/lib/bogo
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { utilityExpenseCents, fixedMonthlyTotalCents, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
+import { RadiografiaComprasSection } from '@/components/reportes/radiografia-compras'
+import { fetchAll } from '@/lib/finance/queries'
 
 // "YYYY-MM-DD" sin hora se interpreta como medianoche UTC — formatearlo
 // con new Date(str).toLocaleDateString() sin fijar la zona horaria usa la
@@ -83,7 +85,7 @@ export default function ReportsPage() {
   const [methodCounts, setMethodCounts] = useState<Record<string, number>>({})
   const [peakHours, setPeakHours] = useState<{ label: string; count: number }[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const { userProfile } = useAuth()
+  const { userProfile, session } = useAuth()
   // Igual que en el software local: solo Admin ve costo/comisión/ganancia.
   const canViewProfit = userProfile?.role === 'admin' || userProfile?.role === 'admin_readonly'
 
@@ -106,16 +108,23 @@ export default function ReportsPage() {
     // ver comentario de bogotaDayRange en lib/bogota-time.ts).
     const { from: rangeFrom } = bogotaDayRange(dateFrom)
     const { to: rangeTo } = bogotaDayRange(dateTo)
-    // Fetch orders in date range
-    const { data: ordersData } = await supabase
-      .from('orders')
-      .select('id, total_cents, created_at, order_items(product_id, product_title, qty, total_cents, cost_cents), payments(method, commission_cents)')
-      .eq('payment_status', 'paid')
-      .gte('created_at', rangeFrom)
-      .lt('created_at', rangeTo)
-      .order('created_at', { ascending: true })
-
-    const orders = (ordersData as unknown as OrderWithItems[]) || []
+    // Ventas del rango, paginando de a 1000: Supabase entrega máximo 1000
+    // filas por consulta y antes un rango largo (≈ 10 meses o más) se cortaba
+    // en silencio, perdiendo las ventas MÁS RECIENTES (orden ascendente). Con
+    // un año de YJBMOTOCOM, Ingresos Totales salía $157.339.000 en vez de
+    // $173.780.000 (docs/RADIOGRAFIA_NEGOCIO.md, Fase 1). `id` desempata para
+    // que la paginación sea estable.
+    const orders = await fetchAll<OrderWithItems>((a, b) =>
+      supabase
+        .from('orders')
+        .select('id, total_cents, created_at, order_items(product_id, product_title, qty, total_cents, cost_cents), payments(method, commission_cents)')
+        .eq('payment_status', 'paid')
+        .gte('created_at', rangeFrom)
+        .lt('created_at', rangeTo)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(a, b)
+    )
 
     {
       // Calculate daily sales (con costo, para Estado Positivo/Negativo y
@@ -634,6 +643,12 @@ export default function ReportsPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Radiografía del negocio, Fase 1 "Comprar mejor" (docs/RADIOGRAFIA_NEGOCIO.md).
+          Usa costo y ganancia: solo Admin (el API también lo exige). */}
+      {canViewProfit && (
+        <RadiografiaComprasSection accessToken={session?.access_token} dateFrom={dateFrom} dateTo={dateTo} />
       )}
     </div>
   )

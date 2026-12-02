@@ -79,6 +79,14 @@ export default function FinanzasPage() {
   const [tab, setTab] = useState<TabId>('mes')
   const currentTab = TABS.find((t) => t.id === tab)!
 
+  // Enlace directo a una pestaña (?tab=inventario), p. ej. desde la
+  // Radiografía de Reportes. Se lee una sola vez al abrir; sin useSearchParams
+  // para no exigir un límite de Suspense en la página.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab')
+    if (wanted && TABS.some((t) => t.id === wanted)) setTab(wanted as TabId)
+  }, [])
+
   const { session, userProfile } = useAuth()
   const canView = userProfile?.role === 'admin' || userProfile?.role === 'admin_readonly'
 

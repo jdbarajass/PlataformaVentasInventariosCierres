@@ -11,12 +11,17 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Radiografía del negocio — métricas (2026-12-02) — propuesta, falta decidir la primera fase
+## Radiografía del negocio — métricas en Reportes (2026-12-02) — Fase 1 hecha en YJBMOTOCOM
 
-Propuesta de 20 métricas (horas × día, quincena, ABC, margen, inventario quieto, rotación, agotados, tallas,
-combos, clientes que vuelven, descuentos, canal, demanda no atendida) en `docs/RADIOGRAFIA_NEGOCIO.md`.
-- [ ] El usuario elige por qué fase empezar (recomendado: Fase 1, comprar mejor).
-- [ ] Lo que se construya se replica en YBMOTOCOM.
+Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando cada una de punta a punta.
+- [x] Fase 1 "Comprar mejor" (ABC, agotados, por agotarse, tallas agotadas, margen bajo, curva de tallas) en
+  YJBMOTOCOM: 341/341 pruebas, 995 cruces con datos reales, navegador escritorio y celular. Sin migraciones.
+- [x] De paso: Reportes perdía las ventas más recientes en rangos largos (corte de 1000 filas); corregido.
+- [ ] El usuario revisa la Fase 1 en Reportes.
+- [ ] Replicar la Fase 1 (y el arreglo de las 1000 filas) en YBMOTOCOM.
+- [ ] Push (cuando el usuario lo pida).
+- [ ] Fase 2 "Vender a la hora correcta" (mapa de calor, quincena, comparación con el periodo anterior).
+- [ ] Fase 3 "Clientes y combos".
 
 ## Barrido completo de las dos tiendas (2026-12-01) — hecho y subido
 

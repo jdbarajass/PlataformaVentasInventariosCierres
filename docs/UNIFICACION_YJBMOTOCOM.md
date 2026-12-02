@@ -3502,3 +3502,16 @@ código). Producto **sin tallas**.
 - Antes de escribir: corrida en seco y validación de que no existía otro producto vivo con ese nombre. Después: 0
   códigos de barras y 0 seriales repetidos en toda la tienda (243 productos, 900 tallas); queda en Auditoría
   (`product_created`).
+
+## 117. Radiografía del negocio, Fase 1 "Comprar mejor" en Reportes (2026-12-02)
+
+Pedido del usuario: métricas para tener una radiografía del local, en la sección Reportes, fase por fase. Detalle
+completo, definiciones y pruebas en `docs/RADIOGRAFIA_NEGOCIO.md` sección 4.
+- Nueva sección en Reportes (solo admin): ABC, agotados importantes, por agotarse, tallas agotadas que se venden,
+  venden mucho y dejan poco, vendidos sin costo, curva de tallas y tabla de productos con margen y días que dura.
+- `GET /api/reports/radiografia` + `lib/reports/radiografia-compras.ts` + `components/reportes/radiografia-compras.tsx`.
+  Sin migraciones. Lo que ya existía en Finanzas → Inventario (plata quieta, rotación, categorías) no se duplicó:
+  se enlaza, y Finanzas ahora abre la pestaña de `?tab=`.
+- Bug viejo corregido: Reportes cortaba en 1000 ventas (perdía las más recientes en rangos largos); ahora pagina.
+- `__tests__/helpers/supabase-mock.ts` gana `lt`, `is` y `range` (no cambia las pruebas existentes).
+- Pruebas: 341/341; datos reales 995 cruces OK; navegador escritorio y celular sin errores.

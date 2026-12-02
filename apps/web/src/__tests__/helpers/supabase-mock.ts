@@ -46,6 +46,9 @@ export function createSupabaseMock(
     chain.order = passthrough('order')
     chain.gte = passthrough('gte')
     chain.lte = passthrough('lte')
+    chain.lt = passthrough('lt')
+    chain.is = passthrough('is')
+    chain.range = passthrough('range')
     chain.single = vi.fn(() => {
       record(`${table}.single`, [])
       return Promise.resolve(response)
