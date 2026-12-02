@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth-context'
 import { useToast } from '@/components/ui/use-toast'
 import { cn } from '@/lib/utils'
 import { EXPENSE_CATEGORIES } from '@/lib/expense-categories'
+import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
 import { expenseCategoryNote } from '@/lib/finance/expense-classes'
 
 interface Budget {
@@ -234,6 +235,7 @@ export default function PresupuestoPage() {
       toast({ title: 'Error', description: 'Descripción, categoría y monto son obligatorios', variant: 'destructive' })
       return
     }
+    if (!confirmSinCuenta(expenseForm.account_id)) return
     try {
       setSavingExpense(true)
       const res = await fetch('/api/operating-expenses', {

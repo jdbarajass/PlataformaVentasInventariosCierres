@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { bogotaDateStr } from '@/lib/bogota-time'
 import { EXPENSE_CATEGORIES } from '@/lib/expense-categories'
+import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
 import { EXPENSE_CLASS_LABEL, expenseCategoryNote, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
 import { filterExpenseRows, type ExpenseFilters, type ExpenseRow, type ExpensesMonth, type FixedStatus } from '@/lib/finance/expenses-month'
 import { formatPrice, MONTH_NAMES } from '@/lib/finance/format'
@@ -105,6 +106,7 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
       toast({ title: 'Faltan datos', description: 'Fecha, descripción, categoría y monto son obligatorios.', variant: 'destructive' })
       return
     }
+    if (!confirmSinCuenta(form.account_id)) return
     setSaving(true)
     try {
       const body = { description: form.description.trim(), amount_cents, category: form.category, account_id: form.account_id || null, notes: form.notes.trim() || null, apply_gmf: form.apply_gmf }

@@ -19,6 +19,7 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/auth-context'
 import { useToast } from '@/components/ui/use-toast'
+import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
 
 interface CreditPayment {
   id: string
@@ -143,6 +144,8 @@ export default function FiadoPage() {
       toast({ title: 'Error', description: 'Nombre del cliente, descripción y un monto mayor a cero son obligatorios', variant: 'destructive' })
       return
     }
+    // Solo si hay abono inicial: sin abono no se escoge cuenta.
+    if ((parseFloat(form.initial_payment) || 0) > 0 && !confirmSinCuenta(form.initial_payment_account_id, 'entra')) return
     try {
       setSaving(true)
       const res = await fetch('/api/customer-credits', {
@@ -181,6 +184,7 @@ export default function FiadoPage() {
       toast({ title: 'Error', description: 'El monto debe ser mayor a 0', variant: 'destructive' })
       return
     }
+    if (!confirmSinCuenta(payAccount, 'entra')) return
     try {
       setPayingId(credit.id)
       const res = await fetch(`/api/customer-credits/${credit.id}/payments`, {

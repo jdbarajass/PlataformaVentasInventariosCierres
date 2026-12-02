@@ -3440,3 +3440,17 @@ también en Ventas del Día → "Gastos operativos del día", donde lo ven los v
 - Pruebas: `__tests__/api/operating-expenses-visibility.test.ts`.
 - Verificación: `scripts/verificar-migracion-00076.sql` (solo lectura, para el SQL Editor). Corrida y verificada en
   YJBMOTOCOM el 2026-12-01 (ver `docs/PENDIENTES.md`); probada en base local (PGlite) 19/19.
+
+## 114. Aviso al registrar plata "Sin cuenta" (2026-12-01)
+
+Pedido del usuario: en los menús de cuenta que traen la opción "Sin cuenta" (no mueve saldos), si se le da Registrar
+sin escoger cuenta, sale un aviso del navegador: "No seleccionaste la cuenta de pago… ¿Seguro que quieres registrarlo
+sin cuenta?". Aceptar guarda sin cuenta (como antes); Cancelar vuelve al formulario para escogerla.
+- Helper compartido `lib/confirm-sin-cuenta.ts` (`confirmSinCuenta(accountId, 'sale' | 'entra')`), con prueba en
+  `__tests__/lib/confirm-sin-cuenta.test.ts`. Usa `confirm()` como el resto de avisos de la app.
+- Dónde sale: Ventas del Día (registrar y editar gasto), Finanzas → Gastos (registrar y editar), Presupuesto (gasto),
+  Facturas (abono), Préstamos → "Nos prestan" → pagar con plata, y Fiado (abono, y abono inicial al crear el fiado,
+  solo si hay abono). En Fiado el texto dice que la plata "no se suma a ningún saldo" porque es plata que entra.
+- No sale en: Cuentas (ajuste y transferencia ya obligan a escoger cuenta), filtros, ni Registrar Venta (toda venta
+  entra a una cuenta, 00068).
+- Sin cambios en el API ni migraciones: "Sin cuenta" sigue siendo válido si se confirma.

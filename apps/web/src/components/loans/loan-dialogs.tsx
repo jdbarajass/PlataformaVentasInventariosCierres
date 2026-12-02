@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { MoneyInput } from '@/components/ui/money-input'
 import { bogotaDateStr, bogotaTimeStr, bogotaToISO } from '@/lib/bogota-time'
 import { ExpenseGmfSummary } from '@/components/finanzas/expense-gmf-summary'
+import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
 
 // Diálogos de Préstamos (migración 00062):
 //   - LoanSaleDialog: "Cobrar" (Nos deben) y "Lo vendí" (Debemos). Crea una
@@ -279,6 +280,7 @@ export function LoanCloseDialog({
     } else {
       const cents = Math.round(Number(amount || 0) * 100)
       if (cents <= 0) return setError('Escribe cuánto le pagaste')
+      if (!confirmSinCuenta(accountId)) return
       body = { method, amount_cents: cents, account_id: accountId || null, apply_gmf: applyGmf, date: when }
     }
     try {

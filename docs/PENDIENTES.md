@@ -11,6 +11,14 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
+## Aviso al registrar plata "Sin cuenta" (2026-12-01) — hecho y subido en las dos tiendas, sin migración
+
+Si se le da Registrar sin escoger cuenta en gastos, abonos a facturas, préstamos o fiado, sale un aviso para
+confirmar. Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 114. `tsc`, lint y 317/318 pruebas en las dos (la que
+falla, `loans.test.ts`, ya fallaba antes).
+- [ ] Probar en vivo después del despliegue: dar Registrar sin cuenta en un gasto de Ventas del Día → sale el aviso;
+  Cancelar no guarda nada.
+
 ## Gastos de Finanzas ocultos en Ventas del Día — migración `00076_gastos_visibles_ventas_dia.sql` (2026-12-01) — CORRIDA EN LAS DOS, YBMOTOCOM sin verificar
 
 Pedido del usuario: lo que anota en Finanzas → Estado de resultados → Gastos (sueldos, pagos suyos) no debe salir en

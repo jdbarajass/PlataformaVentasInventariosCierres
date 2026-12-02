@@ -21,6 +21,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { cn } from '@/lib/utils'
 import { bogotaDateStr } from '@/lib/bogota-time'
 import { expenseGmfCents } from '@/lib/finance/gmf'
+import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
 import { ExpenseGmfSummary } from '@/components/finanzas/expense-gmf-summary'
 
 interface SupplierInvoicePayment {
@@ -221,6 +222,7 @@ export default function FacturasPage() {
       toast({ title: 'Error', description: 'La fecha del abono no puede ser futura', variant: 'destructive' })
       return
     }
+    if (!confirmSinCuenta(payAccount)) return
     // Aviso inmediato con el saldo ya cargado; el API vuelve a validar con
     // el saldo real del momento (puede haber cambiado desde que se cargó).
     // El saldo tiene que cubrir el abono + su 4x1000.

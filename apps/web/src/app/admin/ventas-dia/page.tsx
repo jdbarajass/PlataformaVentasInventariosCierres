@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth-context'
 import { AdminAuthorizationDialog } from '@/components/admin/admin-authorization-dialog'
 import { useToast } from '@/components/ui/use-toast'
 import { EXPENSE_CATEGORIES } from '@/lib/expense-categories'
+import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
 import { cajaPorMetodo } from '@/lib/finance/caja-por-metodo'
 import { utilityExpenseCents, fixedMonthlyTotalCents, expenseCategoryNote, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
 import { bogotaDateStr, bogotaDayRange, formatBogotaTime, shiftDateStr, formatBogotaDateLong } from '@/lib/bogota-time'
@@ -827,6 +828,7 @@ function VentasDiaContent() {
       toast({ title: 'Error', description: 'Descripción, categoría y monto son obligatorios', variant: 'destructive' })
       return
     }
+    if (!confirmSinCuenta(expenseForm.account_id)) return
     try {
       setSavingExpense(true)
       const res = await fetch('/api/operating-expenses', {
@@ -874,6 +876,7 @@ function VentasDiaContent() {
       toast({ title: 'Error', description: 'Descripción, categoría y monto son obligatorios', variant: 'destructive' })
       return
     }
+    if (!confirmSinCuenta(editExpenseForm.account_id)) return
     try {
       setSavingEditExpense(true)
       const res = await fetch(`/api/operating-expenses/${editingExpenseId}`, {
