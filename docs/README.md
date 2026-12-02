@@ -32,6 +32,7 @@ Bienvenido a la documentación del proyecto YJBMOTOCOM.
 | Documento | Descripción | Para quién |
 |-----------|-------------|------------|
 | **[PLAN_CONTROL_FINANCIERO.md](PLAN_CONTROL_FINANCIERO.md)** | Estado de resultados, compras, inventario y flujo de caja (reemplazo del Excel KOAJ): fórmulas, decisiones, qué no se hace y estado por fase. | 👨‍💻 Desarrolladores + 🧑‍💼 Dueño del negocio |
+| **[RADIOGRAFIA_NEGOCIO.md](RADIOGRAFIA_NEGOCIO.md)** | Propuesta de métricas del negocio (horas, productos, margen, inventario quieto, tallas, clientes, combos): qué existe hoy, qué falta y plan por fases. Sin implementar. | 🧑‍💼 Dueño del negocio + 👨‍💻 Desarrolladores |
 
 ### 🎨 Diseño UX
 

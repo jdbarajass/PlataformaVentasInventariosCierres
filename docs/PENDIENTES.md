@@ -4,12 +4,19 @@
 > inicio de cada sesión y la recuerda. Cuando algo se resuelva, se marca como
 > hecho (con fecha) en la sección de abajo, en vez de borrarlo.
 >
-> Última revisión: 2026-12-01 (cierre del día).
+> Última revisión: 2026-12-02 (los dos repos al día con GitHub en el PC del trabajo).
 >
 > **Regla del usuario (2026-11-09):** lo de YBMOTOCOM (Vercel sin publicar, migraciones de la sección 1,
 > `CRON_SECRET`) se recuerda en cada sesión y al cerrar cada tarea **hasta que el usuario lo confirme con
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
+
+## Radiografía del negocio — métricas (2026-12-02) — propuesta, falta decidir la primera fase
+
+Propuesta de 20 métricas (horas × día, quincena, ABC, margen, inventario quieto, rotación, agotados, tallas,
+combos, clientes que vuelven, descuentos, canal, demanda no atendida) en `docs/RADIOGRAFIA_NEGOCIO.md`.
+- [ ] El usuario elige por qué fase empezar (recomendado: Fase 1, comprar mejor).
+- [ ] Lo que se construya se replica en YBMOTOCOM.
 
 ## Barrido completo de las dos tiendas (2026-12-01) — hecho y subido
 
