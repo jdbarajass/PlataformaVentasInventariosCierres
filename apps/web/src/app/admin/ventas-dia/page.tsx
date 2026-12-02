@@ -290,7 +290,9 @@ function VentasDiaContent() {
     if (!session?.access_token) return
     const isStale = beginExpenses()
     try {
-      const res = await fetch(`/api/operating-expenses?from=${date}&to=${date}`, { headers: authHeaders() })
+      // Solo los registrados aquí: lo que el admin anota en Finanzas → Gastos
+      // no se ve en Ventas del Día (migración 00076), aunque sí cuenta en Finanzas.
+      const res = await fetch(`/api/operating-expenses?from=${date}&to=${date}&daily_sales=1`, { headers: authHeaders() })
       if (!res.ok) return
       const { data } = await res.json()
       if (isStale()) return
@@ -835,6 +837,7 @@ function VentasDiaContent() {
           category: expenseForm.category, account_id: expenseForm.account_id || null,
           created_by: userProfile?.id,
           notes: expenseForm.notes.trim() || null, apply_gmf: expenseForm.apply_gmf,
+          from_daily_sales: true,
         }),
       })
       if (!res.ok) {
@@ -1688,7 +1691,12 @@ function VentasDiaContent() {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <div className="rounded-xl border bg-card p-4 sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold">Gastos operativos del día</h2>
+          <h2 className={canManageExpenses && !exportMode ? 'text-lg font-semibold' : 'mb-4 text-lg font-semibold'}>Gastos operativos del día</h2>
+          {canManageExpenses && !exportMode && (
+            <p className="mb-4 text-xs text-muted-foreground">
+              Aquí solo salen los gastos registrados en esta sección. Los que anotas en Finanzas → Gastos no se ven aquí (los vendedores tampoco los ven), pero sí cuentan en Finanzas.
+            </p>
+          )}
           {/* Formulario oculto durante la exportación: html2canvas no rasteriza
               bien el texto de <input>/<select> nativos (el placeholder queda
               cortado/desplazado en la imagen resultante) y de todas formas es

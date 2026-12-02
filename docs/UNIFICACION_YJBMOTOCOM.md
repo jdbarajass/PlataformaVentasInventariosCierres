@@ -3417,3 +3417,26 @@ Pedido del usuario: llegó otra referencia del mismo casco, así que el "CASCO I
   códigos de barras y 0 seriales repetidos en toda la tienda (241 productos, 900 tallas); los dos cambios quedaron en
   Auditoría (`product_updated` y `product_created`). Verificado en la app: Catálogo → Productos, búsqueda "ich" de
   Registrar Venta y escaneo de `1106047013` (ICH 451) y `1106045013` (ICH 501).
+
+## 113. Los gastos de Finanzas no se ven en Ventas del Día (2026-12-01, migración 00076)
+
+Pedido del usuario: lo que el dueño anota en Finanzas → Estado de resultados → Gastos (sueldos, pagos suyos) salía
+también en Ventas del Día → "Gastos operativos del día", donde lo ven los vendedores. Ahora:
+- **Ventas del Día** (lista, total, utilidad real del día y "Por método de pago") y el **efectivo esperado de Cierres**
+  usan solo los gastos registrados desde Ventas del Día (`GET /api/operating-expenses?daily_sales=1`).
+- **Finanzas** (Estado de resultados, Gastos, Flujo de caja, Año) sigue sumando **todos** los gastos. En Finanzas →
+  Gastos, los que no salen en Ventas del Día llevan la nota "Solo en Finanzas".
+- Columna `operating_expenses.visible_in_daily_sales` (FALSE por defecto). El API la pone en TRUE si el gasto llega
+  con `from_daily_sales: true` (solo lo manda Ventas del Día) o si lo registra un vendedor (desde cualquier pantalla).
+  El 4x1000 hijo hereda la marca; el 4x1000 automático de abonos/transferencias/préstamos queda oculto. Al editar,
+  se conserva la marca.
+- Gastos viejos: Finanzas → Gastos nunca mandó `created_by` (Ventas del Día y Presupuesto sí), así que la 00076 marca
+  visibles los que tienen `created_by` y no son 4x1000 de abonos/transferencias/préstamos.
+- RLS: el admin sigue con acceso total; el vendedor solo **lee** los gastos visibles (antes tenía ALL), así que
+  tampoco los ve en Presupuesto ni consultando la tabla. Sus registros van por el API con la service role.
+- `record_operating_expense` gana el parámetro `p_visible_in_daily_sales` (cambia de firma: la 00076 borra la de 8).
+- Consecuencia a tener en cuenta: un gasto pagado con plata de la caja pero anotado en Finanzas **no** se descuenta
+  del efectivo esperado del cierre. Lo que salga de la caja de la tienda se anota en Ventas del Día.
+- Pruebas: `__tests__/api/operating-expenses-visibility.test.ts`.
+- Verificación: `scripts/verificar-migracion-00076.sql` (solo lectura, para el SQL Editor). Corrida y verificada en
+  YJBMOTOCOM el 2026-12-01 (ver `docs/PENDIENTES.md`); probada en base local (PGlite) 19/19.

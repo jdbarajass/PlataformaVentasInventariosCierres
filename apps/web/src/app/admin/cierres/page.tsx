@@ -99,7 +99,8 @@ export default function DailyClosuresPage() {
         const headers = { Authorization: `Bearer ${session.access_token}` }
         const [res, resExp, resAcc] = await Promise.all([
           fetch(`/api/pos/sales?from=${from}&to=${to}`, { headers }),
-          fetch(`/api/operating-expenses?from=${expectedDate}&to=${expectedDate}`, { headers }),
+          // Los mismos gastos de Ventas del Día (sin los anotados en Finanzas, migración 00076).
+          fetch(`/api/operating-expenses?from=${expectedDate}&to=${expectedDate}&daily_sales=1`, { headers }),
           fetch('/api/accounts', { headers }),
         ])
         // Sin gastos o cuentas no se puede saber cuánto efectivo salió: mejor

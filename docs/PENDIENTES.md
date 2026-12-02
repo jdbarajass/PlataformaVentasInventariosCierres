@@ -11,6 +11,35 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
+## Gastos de Finanzas ocultos en Ventas del Día — migración `00076_gastos_visibles_ventas_dia.sql` (2026-12-01) — CORRIDA EN LAS DOS, YBMOTOCOM sin verificar
+
+Pedido del usuario: lo que anota en Finanzas → Estado de resultados → Gastos (sueldos, pagos suyos) no debe salir en
+Ventas del Día, porque ahí lo ven los vendedores. En Finanzas sigue sumando todo (también lo anotado en Ventas del
+Día). Detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 113.
+- [x] **YJBMOTOCOM** (Supabase `agwjqetdlgmqtnepaqzj`): corrida por el usuario el 2026-12-01. **Verificado por API**
+  (solo lectura) el mismo día: 37 gastos → 15 en Ventas del Día y 22 solo en Finanzas, ninguno en NULL; 0 visibles sin
+  creador o con 4x1000 automático; los 3 4x1000 hijos con la misma marca de su gasto; `record_operating_expense`
+  responde con 8 y 9 parámetros sin ambigüedad (la de 8 se borró) y la llave pública recibe 42501 (solo servidor);
+  la llave pública lee 0 gastos. Los ocultos son sueldos, arriendo, luz, 4x1000 de abonos y otros anotados en
+  Finanzas (todos creados después del 2026-11-05, cuando apareció Finanzas → Gastos), salvo uno (abajo).
+- [ ] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): el usuario dice que la corrió el 2026-12-01. Falta la
+  evidencia: pegar `scripts/verificar-migracion-00076.sql` en su SQL Editor; todo debe salir en `true`,
+  `gmf_auto_visibles` = 0 y `hijos_con_marca_distinta` = 0. (Desde aquí no hay llave de esa base y no se pudo
+  consultar.)
+- [x] Migración probada en una base local con las 76 migraciones (`scripts/auditoria-ventas/setup.mjs`): 19/19 —
+  gastos viejos, idempotente, 4x1000 hereda la marca, la plata se descuenta y se devuelve igual que antes, el vendedor
+  solo lee los visibles y no puede editar ni insertar directo, y el script de verificación da todo en `true`.
+- [x] Código subido el 2026-12-01 en los dos repos (ver commits de "gastos de Finanzas ocultos en Ventas del Día").
+- [ ] Probar en vivo después del despliegue: un gasto anotado en Finanzas → Gastos no sale en Ventas del Día (ni con
+  usuario vendedor), sí en Finanzas; uno anotado en Ventas del Día sale en los dos.
+- Gasto viejo que quedó oculto y quizá no era de Finanzas: "TAPISADO DE CASCO VOSSDOT" ($7.000, fecha 2026-06-01,
+  creado el 2026-07-22 sin creador, probablemente por la importación de Excel). Si debe verse en Ventas del Día:
+  `UPDATE public.operating_expenses SET visible_in_daily_sales = TRUE WHERE description = 'TAPISADO DE CASCO VOSSDOT';`
+- Ojo: un gasto pagado con la plata de la caja pero anotado en Finanzas ya no se descuenta del efectivo esperado de
+  Cierres. Lo que salga de la caja de la tienda se anota en Ventas del Día.
+- Ojo: Historial Mensual (solo admin) sigue restando todos los gastos por día, así que la "utilidad" de un día con
+  gastos de Finanzas ahí es menor que la "utilidad real" de Ventas del Día, que ya no los resta.
+
 ## Productos montados — migración `00075_productos_montados.sql` (2026-12-01) — CORRIDA EN LAS DOS, falta el push
 
 Pedido del usuario: marcar los productos **montados** (vendidos a otro local o mayorista a precio menor, o que otra
@@ -33,7 +62,7 @@ Vendedores. Detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 111.
 - [x] Bug encontrado y corregido en la auditoría: en Registrar Venta, una unidad nueva con "Montado: Sí" se sumaba a
   una línea del mismo producto desmarcada a mano (y al revés). Ahora solo se suma a una línea con la misma marca;
   probado en vivo sin registrar ventas.
-- [ ] Push de los dos repos.
+- [x] Push de los dos repos: verificado el 2026-12-01 (los commits de la 00075 están en `origin/main` de los dos; llegaron con el `git pull`).
 - [ ] Probar en vivo: una venta con un producto marcado como montado → debe salir con la etiqueta en Ventas del Día y
   en Rendimiento Vendedores, y no sumar en la meta del equipo.
 - Préstamos → "Nos prestan" → **Lo vendí**: la venta sale marcada como montado automáticamente (pedido del usuario).

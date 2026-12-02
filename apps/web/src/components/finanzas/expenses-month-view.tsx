@@ -349,6 +349,7 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
                         {gmfSourceNote(r) && <p className="text-xs text-amber-700 dark:text-amber-400">{gmfSourceNote(r)}</p>}
                         {expenseBreakdown(r) && <p className="text-xs text-amber-700 dark:text-amber-400">{expenseBreakdown(r)} (va en una línea aparte)</p>}
                         {r.notes && <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">Obs.: {r.notes}</p>}
+                        {r.visible_in_daily_sales === false && <p className="text-xs text-muted-foreground">Solo en Finanzas: no sale en Ventas del Día</p>}
                       </td>
                       <td className="px-3 py-2">
                         <p>{r.category}</p>
@@ -383,6 +384,7 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
                       {gmfSourceNote(r) && <p className="text-xs text-amber-700 dark:text-amber-400">{gmfSourceNote(r)}</p>}
                       {expenseBreakdown(r) && <p className="text-xs text-amber-700 dark:text-amber-400">{expenseBreakdown(r)} (va en una línea aparte)</p>}
                       {r.notes && <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">Obs.: {r.notes}</p>}
+                      {r.visible_in_daily_sales === false && <p className="text-xs text-muted-foreground">Solo en Finanzas: no sale en Ventas del Día</p>}
                     </div>
                     <p className="shrink-0 font-medium tabular-nums text-red-600 dark:text-red-400">−{formatPrice(r.amount_cents)}</p>
                   </div>

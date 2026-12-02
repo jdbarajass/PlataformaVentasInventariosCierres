@@ -16,9 +16,16 @@ const expenseSchema = z.object({
   notes: z.string().max(2000).optional().nullable(),
   // Casilla "cobrar 4x1000": por defecto sí (solo aplica si la cuenta no es efectivo).
   apply_gmf: z.boolean().optional(),
+  // true solo desde Ventas del Día (migración 00076): los gastos que el admin
+  // anota en Finanzas o Presupuesto no se ven allá. Lo que registra un
+  // vendedor siempre se ve (es su propio gasto).
+  from_daily_sales: z.boolean().optional(),
 })
 
-// GET - Listar gastos operativos (filtros: from, to, category)
+// GET - Listar gastos operativos (filtros: from, to, category, daily_sales)
+// daily_sales=1: solo los registrados desde Ventas del Día (migración 00076);
+// lo usan Ventas del Día y el efectivo esperado de Cierres. Al vendedor, la RLS
+// ya le devuelve solo esos, pase o no el filtro.
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth(request, ['admin', 'seller'])
@@ -30,6 +37,7 @@ export async function GET(request: NextRequest) {
     const from = searchParams.get('from')
     const to = searchParams.get('to')
     const category = searchParams.get('category')
+    const dailySalesOnly = searchParams.get('daily_sales') === '1'
 
     const supabase = createAuthenticatedClient(auth.token)
 
@@ -46,6 +54,9 @@ export async function GET(request: NextRequest) {
     }
     if (category) {
       query = query.eq('category', category)
+    }
+    if (dailySalesOnly) {
+      query = query.eq('visible_in_daily_sales', true)
     }
 
     const { data, error } = await query
@@ -87,6 +98,7 @@ export async function POST(request: NextRequest) {
 
     const { date, description, amount_cents, category, account_id, created_by, notes } = validation.data
     const apply_gmf = validation.data.apply_gmf ?? true
+    const visible_in_daily_sales = validation.data.from_daily_sales === true || auth.user.role !== 'admin'
 
     const supabase = getServiceSupabase()
 
@@ -107,6 +119,7 @@ export async function POST(request: NextRequest) {
       p_created_by: created_by || null,
       p_notes: notes?.trim() || null,
       p_apply_gmf: apply_gmf,
+      p_visible_in_daily_sales: visible_in_daily_sales,
     })
 
     if (error) {
@@ -119,7 +132,7 @@ export async function POST(request: NextRequest) {
       action: 'operating_expense_created',
       tableName: 'operating_expenses',
       recordId: (expense as any)?.id,
-      newData: { description, amount_cents, category, gmf_cents: (expense as any)?.gmf_cents ?? gmf_cents, notes: notes?.trim() || null },
+      newData: { description, amount_cents, category, gmf_cents: (expense as any)?.gmf_cents ?? gmf_cents, notes: notes?.trim() || null, visible_in_daily_sales },
     })
 
     return NextResponse.json({ data: expense }, { status: 201 })

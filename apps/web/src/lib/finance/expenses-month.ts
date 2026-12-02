@@ -25,6 +25,8 @@ export interface MonthExpense {
   parent_expense_id?: string | null
   /** 4x1000 automático de un abono, transferencia o préstamo (migración 00063). */
   gmf_source?: 'supplier_payment' | 'transfer' | 'loan' | null
+  /** false: anotado en Finanzas, no sale en Ventas del Día (migración 00076). */
+  visible_in_daily_sales?: boolean
 }
 
 export interface ExpenseRow extends MonthExpense {

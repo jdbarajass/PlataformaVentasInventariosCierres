@@ -128,6 +128,8 @@ export async function PATCH(
         p_created_by: current.created_by,
         p_notes: notes,
         p_apply_gmf: applyGmf,
+        // Conserva dónde se ve (Ventas del Día o solo Finanzas, migración 00076).
+        p_visible_in_daily_sales: current.visible_in_daily_sales ?? false,
       })
       if (error) {
         console.error('Gasto revertido pero no se pudo registrar la corrección:', { id, error })

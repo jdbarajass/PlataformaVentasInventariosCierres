@@ -945,6 +945,8 @@ export interface Database {
           /** 4x1000 automático de un abono, transferencia o préstamo (migración 00063). */
           gmf_source: 'supplier_payment' | 'transfer' | 'loan' | null
           gmf_source_id: string | null
+          /** Se ve en Ventas del Día y Cierres; false = anotado en Finanzas (migración 00076). */
+          visible_in_daily_sales: boolean
           created_at: string
           updated_at: string
         }
@@ -961,6 +963,7 @@ export interface Database {
           parent_expense_id?: string | null
           gmf_source?: 'supplier_payment' | 'transfer' | 'loan' | null
           gmf_source_id?: string | null
+          visible_in_daily_sales?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -975,6 +978,7 @@ export interface Database {
           parent_expense_id?: string | null
           gmf_source?: 'supplier_payment' | 'transfer' | 'loan' | null
           gmf_source_id?: string | null
+          visible_in_daily_sales?: boolean
           updated_at?: string
         }
         Relationships: [
