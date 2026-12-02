@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth-helpers'
 import { resolveSale } from '@/lib/pos-sale'
 import { logAudit } from '@/lib/audit'
 import { loanSaleSchema, loadLoan, productHasSizes, isLoanRuleError } from '@/lib/loans'
+import { POS_PLACEHOLDER_EMAIL } from '@/lib/pos-placeholder-email'
 
 // POST - Cobrar un préstamo (Nos deben): el otro local lo pagó, así que se
 // registra como venta de mostrador (baja el inventario y entra la plata a la
@@ -63,6 +64,7 @@ export async function POST(
     const { data, error } = await (service.rpc as any)('charge_lent_loan', {
       p_loan_id: id,
       p_order: {
+        customer_email: POS_PLACEHOLDER_EMAIL,
         customer_name: loan.warehouse,
         seller_id: auth.user.id,
         subtotal_cents,

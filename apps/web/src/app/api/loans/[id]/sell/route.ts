@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth-helpers'
 import { resolveSale } from '@/lib/pos-sale'
 import { logAudit } from '@/lib/audit'
 import { loanSaleSchema, loadLoan, catalogCost, isLoanRuleError } from '@/lib/loans'
+import { POS_PLACEHOLDER_EMAIL } from '@/lib/pos-placeholder-email'
 
 // POST - "Lo vendí" (Debemos): vendimos a un cliente el producto que otro
 // local nos prestó. Entra como venta de mostrador con ítem manual, así que
@@ -58,6 +59,7 @@ export async function POST(
     const { data, error } = await (service.rpc as any)('sell_borrowed_loan', {
       p_loan_id: id,
       p_order: {
+        customer_email: POS_PLACEHOLDER_EMAIL,
         seller_id: auth.user.id,
         subtotal_cents,
         discount_cents,

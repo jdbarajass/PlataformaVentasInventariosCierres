@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { BRAND } from '@/config/brand'
 import { NextRequest } from 'next/server'
 import { createSupabaseMock } from '../helpers/supabase-mock'
 
@@ -66,6 +67,7 @@ describe('POST /api/pos/sales — vincular cliente registrado para puntos', () =
 
     expect(res.status).toBe(201)
     expect(serviceCalls['rpc.create_pos_sale'][0][0].p_order.user_id).toBe('22222222-2222-2222-2222-222222222222')
+    expect(serviceCalls['rpc.create_pos_sale'][0][0].p_order.customer_email).toBe(BRAND.posPlaceholderEmail)
     expect(serviceCalls['rpc.award_loyalty_points'][0][0]).toEqual({
       p_user_id: '22222222-2222-2222-2222-222222222222',
       p_points: 3,

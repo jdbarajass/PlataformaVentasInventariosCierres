@@ -48,6 +48,9 @@ export const BRAND = {
   supportEmail: 'yjbmotocom@gmail.com',
   ordersFromAddress: 'YJBMOTOCOM <pedidos@yjbmotocom.com>',
 
+  /** Correo de relleno de las ventas de mostrador sin correo (lib/pos-placeholder-email.ts). No se imprime en la factura. */
+  posPlaceholderEmail: 'mostrador@yjbmotocom.com',
+
   /** Sin '+', tal como lo usan los enlaces wa.me. Solo fallback si store_settings no trae uno propio. */
   whatsapp: '573214111371',
   twitterHandle: '@yjbmotocom',

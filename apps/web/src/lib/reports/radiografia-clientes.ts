@@ -21,6 +21,8 @@
 //   Combos            = ventas del rango con 2 o más productos de catálogo distintos;
 //     un par cuenta una vez por venta. Se listan los pares que se repiten ≥ MIN_PAIR.
 
+import { isPosPlaceholderEmail } from '@/lib/pos-placeholder-email'
+
 export const DORMANT_DAYS = 90
 export const MIN_PAIR = 2
 
@@ -143,7 +145,7 @@ export function normalizeCedula(raw: string | null | undefined): string | null {
 
 export function realEmail(order: Pick<RcOrder, 'channel' | 'customer_email'>): string | null {
   const e = (order.customer_email || '').trim().toLowerCase()
-  if (order.channel !== 'online' || !e.includes('@') || e.startsWith('mostrador@')) return null
+  if (order.channel !== 'online' || !e.includes('@') || isPosPlaceholderEmail(e)) return null
   return e
 }
 

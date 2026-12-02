@@ -5,6 +5,7 @@ import { resolveSale, isPosRuleError } from '@/lib/pos-sale'
 import { logAudit } from '@/lib/audit'
 import { awardLoyaltyPointsForOrder } from '@/lib/loyalty'
 import { z } from 'zod'
+import { POS_PLACEHOLDER_EMAIL } from '@/lib/pos-placeholder-email'
 
 const saleItemSchema = z
   .object({
@@ -95,6 +96,8 @@ export async function POST(request: NextRequest) {
 
     const orderPayload = {
       user_id: customer_user_id || null,
+      // Relleno propio de la tienda (si no se manda, la base pone el de YJBMOTOCOM).
+      customer_email: POS_PLACEHOLDER_EMAIL,
       customer_name: customer_name || null,
       customer_phone: customer_phone || null,
       seller_id: auth.user.id,

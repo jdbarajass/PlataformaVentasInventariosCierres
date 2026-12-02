@@ -3537,3 +3537,25 @@ Detalle, definiciones y pruebas en `docs/RADIOGRAFIA_NEGOCIO.md` sección 6.
   radiografia-clientes.tsx`. Sin migraciones.
 - Pruebas: 376/376; datos reales 121 cruces OK (Fases 1 y 2 siguen en 995 y 500); navegador sin errores.
 - Hallazgos: 0 de 316 ventas de mostrador con cliente; en YBMOTOCOM el correo de relleno es `mostrador@yjbmotocom.com`.
+
+## 120. Correo de relleno de mostrador por tienda (2026-12-02)
+
+Pedido del usuario: en YBMOTOCOM las ventas de mostrador sin correo quedaban con `mostrador@yjbmotocom.com`, porque
+`create_pos_sale` pone ese valor por defecto y la función se copió de YJBMOTOCOM. Se corrige **sin migración**:
+- `config/brand.ts` gana `posPlaceholderEmail` (YJBMOTOCOM `mostrador@yjbmotocom.com`, igual que antes;
+  YBMOTOCOM `mostrador@ybmotocom.com`) y `lib/pos-placeholder-email.ts` lo expone con `isPosPlaceholderEmail` y
+  `customerLabel`.
+- Las tres rutas que crean ventas de mostrador lo mandan en `p_order.customer_email`: Registrar Venta
+  (`api/pos/sales`), Préstamos → "Lo vendí" (`sell_borrowed_loan`) y "Cobrar" (`charge_lent_loan`); la base solo usa
+  su valor por defecto si no le llega. Editar una venta no toca el correo.
+- Integralidad (lo que dependía del correo exacto):
+  - La factura clásica (`api/orders/[id]/invoice`) ocultaba solo `mostrador@yjbmotocom.com`; ahora oculta cualquier
+    `mostrador@…` (si no, en YBMOTOCOM habría impreso el correo nuevo). El recibo térmico no imprime correos.
+  - El Dashboard ("Órdenes recientes" y las listas de pendientes) mostraba el correo de relleno cuando la venta no
+    tiene nombre, **en las dos tiendas**; ahora dice "Cliente de mostrador" (`customerLabel`).
+  - Órdenes solo lista ventas online; la Radiografía ya reconocía el relleno por el prefijo.
+- Ventas viejas de YBMOTOCOM (29 al 2026-12-02): `scripts/correo-mostrador-ybmotocom.sql` en ese repo (opcional, ya no
+  se ven). Solo dispara el trigger de `updated_at`, que la app no usa para nada visible.
+- Pruebas: `__tests__/lib/pos-placeholder-email.test.ts` y aserciones nuevas en `loans.test.ts` (Cobrar y Lo vendí)
+  y `pos-sales-loyalty.test.ts` (Registrar Venta); suite 379/379, `tsc` y lint OK. En vivo (YJBMOTOCOM): el Dashboard
+  muestra "Cliente de mostrador" y ningún `mostrador@`; factura clásica y recibo térmico sin `mostrador@`.

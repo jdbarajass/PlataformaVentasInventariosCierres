@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { BRAND } from '@/config/brand'
 import { NextRequest } from 'next/server'
 import { createSupabaseMock } from '../helpers/supabase-mock'
 
@@ -278,6 +279,8 @@ describe('POST /api/loans/[id]/charge (Cobrar)', () => {
     expect(res.status).toBe(200)
     const args = service.calls['rpc.charge_lent_loan'][0][0]
     expect(args.p_order).toMatchObject({ customer_name: 'EDEN', total_cents: 39000000, seller_id: 'u1' })
+    // Correo de relleno de la tienda (config/brand.ts), no el que pone la base por defecto.
+    expect(args.p_order.customer_email).toBe(BRAND.posPlaceholderEmail)
     expect(args.p_items[0]).toMatchObject({ product_id: PRODUCT_ID, price_cents: 39000000, cost_cents: 30000000 })
     expect(args.p_payments[0]).toMatchObject({ method: 'cash', account_id: ACCOUNT_ID, amount_cents: 39000000 })
   })
@@ -341,6 +344,7 @@ describe('POST /api/loans/[id]/sell (Lo vendí)', () => {
     )
 
     expect(res.status).toBe(200)
+    expect(service.calls['rpc.sell_borrowed_loan'][0][0].p_order.customer_email).toBe(BRAND.posPlaceholderEmail)
     const item = service.calls['rpc.sell_borrowed_loan'][0][0].p_items[0]
     // Montado (00075): el producto es de otro local, no da comisión.
     expect(item).toMatchObject({ product_id: null, variant_id: null, product_title: 'Casco', cost_cents: 25000000, is_mounted: true })

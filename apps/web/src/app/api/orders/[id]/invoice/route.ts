@@ -3,6 +3,7 @@ import { getServiceSupabase } from '@/lib/supabase'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { generarReciboTermicoHTML } from '@/lib/recibo-termico'
 import { BRAND } from '@/config/brand'
+import { isPosPlaceholderEmail } from '@/lib/pos-placeholder-email'
 
 // GET - Generate invoice HTML for an order (printable as PDF)
 export async function GET(
@@ -130,7 +131,7 @@ export async function GET(
     <div class="details-box">
       <h3>Cliente</h3>
       <p><strong>${order.customer_name || 'Cliente de mostrador'}</strong></p>
-      ${order.customer_email && order.customer_email !== 'mostrador@yjbmotocom.com' ? `<p>${order.customer_email}</p>` : ''}
+      ${order.customer_email && !isPosPlaceholderEmail(order.customer_email) ? `<p>${order.customer_email}</p>` : ''}
       ${order.customer_phone ? `<p>${order.customer_phone}</p>` : ''}
     </div>
     <div class="details-box">

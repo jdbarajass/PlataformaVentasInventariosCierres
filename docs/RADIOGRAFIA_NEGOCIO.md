@@ -210,7 +210,9 @@ los 3 están dormidos. El 9 % de las ventas lleva más de un producto (1,3 unida
 Audio/Intercomunicadores** es la pareja que más se repite (44 veces en el año: el 34 % de las ventas con casco llevó
 intercomunicador), seguida de Accesorios + Cascos (26).
 
-Hallazgos que quedan para decidir (en `docs/PENDIENTES.md`):
-- La métrica de clientes solo se llena si se registra al cliente. Opción: un recordatorio en Registrar Venta.
-- En YBMOTOCOM las ventas de mostrador sin correo quedan con `mostrador@yjbmotocom.com` (la función de la base se
-  copió de YJBMOTOCOM). No se ve en pantalla y la Radiografía no lo usa, pero lleva el nombre de la otra tienda.
+Hallazgos y lo que se decidió (2026-12-02):
+- La métrica de clientes solo se llena si se registra al cliente. El usuario decidió **no** poner un recordatorio
+  en Registrar Venta.
+- En YBMOTOCOM las ventas de mostrador sin correo quedaban con `mostrador@yjbmotocom.com`. **Corregido** sin
+  migración (`docs/UNIFICACION_YJBMOTOCOM.md` sección 120). La Radiografía reconoce el relleno por el prefijo
+  `mostrador@`, así que sirve con el viejo y con el nuevo.

@@ -28,11 +28,13 @@ Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando c
   104 cruces (Fases 1 y 2 de YB siguen en 572 y 486); navegador OK en las dos.
 - [ ] Push de los dos repos: el usuario lo pidió para el final, cuando las 3 fases estén listas (cada commit ya
   lleva su documentación).
-- [ ] Decidir: **0 de 316 ventas de mostrador de YJBMOTOCOM tienen al cliente**. Sin eso la pestaña de clientes no
-  sirve. Opción propuesta: un recordatorio en Registrar Venta para pedir el celular (no se ha tocado Registrar Venta).
-- [ ] YBMOTOCOM: las ventas de mostrador sin correo quedan con `mostrador@yjbmotocom.com` (relleno que pone la
-  función `create_pos_sale`, copiada de YJBMOTOCOM). No se ve en pantalla; arreglarlo pide una migración en YB o
-  mandar el correo desde el API. Decidir si se corrige.
+- [x] Decisión del usuario (2026-12-02): **no** se pone recordatorio en Registrar Venta para pedir el celular; se
+  deja así (hoy 0 de 316 ventas de mostrador de YJBMOTOCOM tienen al cliente).
+- [x] Correo de relleno por tienda (2026-12-02, sin migración): las ventas de mostrador nuevas de YBMOTOCOM quedan
+  con `mostrador@ybmotocom.com` (antes `mostrador@yjbmotocom.com`). El Dashboard muestra "Cliente de mostrador" en vez
+  del correo de relleno en las dos tiendas. Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 120.
+- [ ] YBMOTOCOM: correr `scripts/correo-mostrador-ybmotocom.sql` (repo de YBMOTOCOM) en su SQL Editor para pasar las
+  ventas viejas al correo nuevo (opcional: ya no se ven en pantalla). Después del push.
 - [ ] YBMOTOCOM, dato: CASCO XTRONG R1 está en la categoría Accesorios (debería ser Cascos).
 
 ## Barrido completo de las dos tiendas (2026-12-01) — hecho y subido

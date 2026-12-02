@@ -10,6 +10,7 @@ import { formatPrice } from '@/lib/utils'
 import { useAuth } from '@/lib/auth-context'
 import { cn } from '@/lib/utils'
 import { Order } from '@/types/database'
+import { customerLabel } from '@/lib/pos-placeholder-email'
 import {
   DollarSign,
   ShoppingCart,
@@ -155,7 +156,7 @@ function AlertsPanel({ alerts }: { alerts: BusinessAlerts }) {
                   className="flex items-center justify-between rounded-lg border p-2.5 text-sm transition-colors hover:bg-secondary"
                 >
                   <span className="line-clamp-1">
-                    {o.order_number} — {o.customer_name || o.customer_email}
+                    {o.order_number} — {customerLabel(o.customer_name, o.customer_email)}
                   </span>
                   <span className="shrink-0 text-muted-foreground">
                     {formatPrice(o.total_cents)} · {hoursAgo(o.created_at)}
@@ -180,7 +181,7 @@ function AlertsPanel({ alerts }: { alerts: BusinessAlerts }) {
                   className="flex items-center justify-between rounded-lg border p-2.5 text-sm transition-colors hover:bg-secondary"
                 >
                   <span className="line-clamp-1">
-                    {o.order_number} — {o.customer_name || o.customer_email}
+                    {o.order_number} — {customerLabel(o.customer_name, o.customer_email)}
                   </span>
                   <span className="shrink-0 text-muted-foreground">
                     {formatPrice(o.total_cents)} · {hoursAgo(o.created_at)}
@@ -300,7 +301,7 @@ function ChannelPanel({ stats }: { stats: ChannelStats }) {
                       <div>
                         <p className="font-medium">{order.order_number}</p>
                         <p className="text-sm text-muted-foreground">
-                          {order.customer_name || order.customer_email}
+                          {customerLabel(order.customer_name, order.customer_email)}
                         </p>
                       </div>
                       <div className="text-right">
