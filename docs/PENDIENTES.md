@@ -21,7 +21,7 @@ falla, `loans.test.ts`, ya fallaba antes).
 - [ ] Probar en vivo después del despliegue: dar Registrar sin cuenta en un gasto de Ventas del Día → sale el aviso;
   Cancelar no guarda nada.
 
-## Gastos de Finanzas ocultos en Ventas del Día — migración `00076_gastos_visibles_ventas_dia.sql` (2026-12-01) — CORRIDA EN LAS DOS, YBMOTOCOM sin verificar
+## Gastos de Finanzas ocultos en Ventas del Día — migración `00076_gastos_visibles_ventas_dia.sql` (2026-12-01) — CORRIDA EN LAS DOS (con captura), falta el script de verificación en YBMOTOCOM
 
 Pedido del usuario: lo que anota en Finanzas → Estado de resultados → Gastos (sueldos, pagos suyos) no debe salir en
 Ventas del Día, porque ahí lo ven los vendedores. En Finanzas sigue sumando todo (también lo anotado en Ventas del
@@ -32,8 +32,10 @@ Día). Detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 113.
   responde con 8 y 9 parámetros sin ambigüedad (la de 8 se borró) y la llave pública recibe 42501 (solo servidor);
   la llave pública lee 0 gastos. Los ocultos son sueldos, arriendo, luz, 4x1000 de abonos y otros anotados en
   Finanzas (todos creados después del 2026-11-05, cuando apareció Finanzas → Gastos), salvo uno (abajo).
-- [ ] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): el usuario dice que corrió la 00076 y el script de
-  verificación el 2026-12-01, pero aún no mandó el resultado (captura). Falta la evidencia: pegar `scripts/verificar-migracion-00076.sql` en su SQL Editor; todo debe salir en `true`,
+- [x] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): 00076 corrida por el usuario el 2026-12-01 (captura del SQL
+  Editor: "Success. No rows returned", proyecto `ccoehayafcvfrnqnuhfa` / ybmotocom en la URL). También mandó la
+  captura de YJBMOTOCOM (`agwjqetdlgmqtnepaqzj`), igual.
+- [ ] **YBMOTOCOM**: falta el resultado del script de verificación (las capturas son de la migración, no del script): pegar `scripts/verificar-migracion-00076.sql` en su SQL Editor; todo debe salir en `true`,
   `gmf_auto_visibles` = 0 y `hijos_con_marca_distinta` = 0. (Desde aquí no hay llave de esa base y no se pudo
   consultar.)
 - [x] Migración probada en una base local con las 76 migraciones (`scripts/auditoria-ventas/setup.mjs`): 19/19 —
