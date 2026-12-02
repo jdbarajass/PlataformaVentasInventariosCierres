@@ -21,7 +21,7 @@ falla, `loans.test.ts`, ya fallaba antes).
 - [ ] Probar en vivo después del despliegue: dar Registrar sin cuenta en un gasto de Ventas del Día → sale el aviso;
   Cancelar no guarda nada.
 
-## Gastos de Finanzas ocultos en Ventas del Día — migración `00076_gastos_visibles_ventas_dia.sql` (2026-12-01) — CORRIDA EN LAS DOS (con captura), falta el script de verificación en YBMOTOCOM
+## Gastos de Finanzas ocultos en Ventas del Día — migración `00076_gastos_visibles_ventas_dia.sql` (2026-12-01) — CORRIDA Y VERIFICADA EN LAS DOS, falta probar en vivo
 
 Pedido del usuario: lo que anota en Finanzas → Estado de resultados → Gastos (sueldos, pagos suyos) no debe salir en
 Ventas del Día, porque ahí lo ven los vendedores. En Finanzas sigue sumando todo (también lo anotado en Ventas del
@@ -35,9 +35,9 @@ Día). Detalle técnico en `docs/UNIFICACION_YJBMOTOCOM.md` sección 113.
 - [x] **YBMOTOCOM** (Supabase `ccoehayafcvfrnqnuhfa`): 00076 corrida por el usuario el 2026-12-01 (captura del SQL
   Editor: "Success. No rows returned", proyecto `ccoehayafcvfrnqnuhfa` / ybmotocom en la URL). También mandó la
   captura de YJBMOTOCOM (`agwjqetdlgmqtnepaqzj`), igual.
-- [ ] **YBMOTOCOM**: falta el resultado del script de verificación (las capturas son de la migración, no del script): pegar `scripts/verificar-migracion-00076.sql` en su SQL Editor; todo debe salir en `true`,
-  `gmf_auto_visibles` = 0 y `hijos_con_marca_distinta` = 0. (Desde aquí no hay llave de esa base y no se pudo
-  consultar.)
+- [x] **YBMOTOCOM**: script de verificación corrido por el usuario el 2026-12-01 (captura del SQL Editor, proyecto
+  `ccoehayafcvfrnqnuhfa` en la URL): las 7 verificaciones en `true`; 4 gastos visibles en Ventas del Día y 6 solo en
+  Finanzas; `gmf_auto_visibles` = 0 y `hijos_con_marca_distinta` = 0.
 - [x] Migración probada en una base local con las 76 migraciones (`scripts/auditoria-ventas/setup.mjs`): 19/19 —
   gastos viejos, idempotente, 4x1000 hereda la marca, la plata se descuenta y se devuelve igual que antes, el vendedor
   solo lee los visibles y no puede editar ni insertar directo, y el script de verificación da todo en `true`.
