@@ -3485,3 +3485,20 @@ falla de validación salía como 500 "Error al crear…" y quedaba en el log com
 accounts, accounts/[id], categories, categories/[id], customer-credits/[id], loans, loans/[id], monthly-budgets,
 notes, notes/[id], product-variants/[id], products/[id], products/[id]/variants, supplier-invoice-items/[id],
 supplier-invoices, supplier-invoices/[id]/items. La prueba de `loans.test.ts` que fallaba ahora pasa y espera 400.
+
+## 116. DIADEMA DE Q58MAX - Y10 (2026-12-02)
+
+Pedido del usuario: crear **DIADEMA DE Q58MAX - Y10** con costo $20.000 y cantidad 0. Solo en YJBMOTOCOM (datos, sin
+código). Producto **sin tallas**.
+- Creado por script con las mismas funciones de Inventario → Ingresar (modo sin tallas), importadas de
+  `lib/inventario-barcode.ts`: serial **48**, código de barras **`1006017010`**, sin publicar, 0 unidades, mínimo 2,
+  35% de precio mínimo al cliente (defecto de la columna, 00070).
+- Categoría **Accesorios**, la misma de las otras 3 diademas (DIADEMA/AUDIFONO REP FREEDCONN …). Por el nombre no se
+  sugiere ninguna ("diadema" no es palabra clave), así que en Ingresar también habría que elegirla. Con Accesorios el
+  código toma el prefijo `10` (las diademas viejas tienen `1702…` porque vienen del software local, antes de las
+  categorías). Se puede cambiar de categoría en Catálogo → Productos; el código no cambia solo.
+- Precio **$29.000** = costo ÷ 0,7 redondeado arriba a $1.000 (misma regla de las secciones 104, 109 y 112; el usuario
+  no dio precio, se cambia en Catálogo → Productos).
+- Antes de escribir: corrida en seco y validación de que no existía otro producto vivo con ese nombre. Después: 0
+  códigos de barras y 0 seriales repetidos en toda la tienda (243 productos, 900 tallas); queda en Auditoría
+  (`product_created`).
