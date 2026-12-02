@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServiceSupabase, createAuthenticatedClient } from '@/lib/supabase'
 import { productSchema } from '@/lib/validations/product'
 import { requireAuth } from '@/lib/auth-helpers'
+import { ZodError } from 'zod'
 
 // GET - Obtener producto por ID
 export async function GET(
@@ -98,14 +99,11 @@ export async function PUT(
 
     return NextResponse.json(product)
   } catch (error) {
-    console.error('Error updating product:', error)
-
-    if (error instanceof Error && error.message.includes('Expected')) {
-      return NextResponse.json(
-        { error: 'Datos de validación inválidos' },
-        { status: 400 }
-      )
+    // Datos inválidos (Zod): 400 con su mensaje, sin registrarlo como falla del servidor.
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos de validación inválidos', details: error.errors }, { status: 400 })
     }
+    console.error('Error updating product:', error)
 
     return NextResponse.json(
       { error: 'Error interno del servidor' },

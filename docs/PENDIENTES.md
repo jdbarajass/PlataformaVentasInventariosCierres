@@ -11,6 +11,20 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
+## Barrido completo de las dos tiendas (2026-12-01) — hecho y subido
+
+Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 115. Todo OK en las dos: compilación de producción, `tsc`, lint,
+pruebas (318/318 y 321/321), lógica de la base 62/62 y datos reales de YJBMOTOCOM. Corregido el bug de las 16 rutas
+que respondían 500 en vez de 400 con datos inválidos, y llevado a YBMOTOCOM el arreglo del Dashboard de la sección 108.
+- [ ] YBMOTOCOM: desde aquí no hay llave de su base para revisar sus datos reales. Para hacerlo, pegar
+  `scripts/auditoria-ventas/diagnostico.sql` (repo de YJBMOTOCOM) en el SQL Editor de `ccoehayafcvfrnqnuhfa` y mandar
+  la captura; cada fila debe dar 0 casos.
+- Sabido, no se toca: 38 ventas del historial importado (`HIST-`, julio) de YJBMOTOCOM no cuadran total vs. pagos (34
+  se importaron sin pagos). Ninguna venta hecha en la app tiene ese problema.
+- En este PC, `apps/web/package-lock.json` de YJBMOTOCOM aparece modificado desde antes (una entrada opcional de
+  Next 14 para Windows de 32 bits que dejó una instalación vieja). No se sube; se puede descartar con
+  `git checkout apps/web/package-lock.json`.
+
 ## YBMOTOCOM: NU pasa a ser "Datáfono" (2026-12-01) — solo YBMOTOCOM, código subido (`f568901`) y cuenta renombrada
 
 Pedido del usuario: en YBMOTOCOM no hay NU, donde decía NU debe decir Datáfono. Queda un solo "Datáfono" (el de la
@@ -18,7 +32,7 @@ plata al día hábil siguiente); las ventas viejas de NU se suman como Datáfono
 `docs/ESTADO_YBMOTOCOM.md` del repo de YBMOTOCOM. YJBMOTOCOM no cambia (allá NU sí existe).
 - [x] Cuenta "NU" renombrada a "Datáfono" por el usuario el 2026-12-01 (captura del SQL Editor, proyecto
   `ccoehayafcvfrnqnuhfa`: método `nu`, activa, saldo $391.600 sin cambios).
-- [ ] Revisar en Comisiones y Gastos Fijos de YBMOTOCOM que la tasa de **Datáfono** sea la correcta.
+- [x] Tasa de **Datáfono** en Comisiones y Gastos Fijos de YBMOTOCOM revisada por el usuario el 2026-12-01: quedó bien por ahora.
 - [ ] Probar en vivo: Registrar Venta muestra un solo "Datáfono" y la venta entra a la cuenta el día hábil siguiente.
 
 ## Aviso al registrar plata "Sin cuenta" (2026-12-01) — hecho y subido en las dos tiendas, sin migración

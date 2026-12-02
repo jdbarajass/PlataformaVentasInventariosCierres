@@ -3,7 +3,7 @@ import { supabase, createAuthenticatedClient } from '@/lib/supabase'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { requireAuth } from '@/lib/auth-helpers'
 import { logAudit } from '@/lib/audit'
-import { z } from 'zod'
+import { z, ZodError } from 'zod'
 
 // GET - Listar categorías. Por defecto solo activas (tienda pública, filtro
 // de Registrar Venta) — ?include_inactive=true trae todas, para la sección
@@ -121,11 +121,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(category, { status: 201 })
   } catch (error) {
-    console.error('Error creating category:', error)
-
-    if (error instanceof Error && error.message.includes('Expected')) {
-      return NextResponse.json({ error: 'Datos de validación inválidos' }, { status: 400 })
+    // Datos inválidos (Zod): 400 con su mensaje, sin registrarlo como falla del servidor.
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos de validación inválidos', details: error.errors }, { status: 400 })
     }
+    console.error('Error creating category:', error)
 
     return NextResponse.json({ error: 'Error al crear la categoría' }, { status: 500 })
   }

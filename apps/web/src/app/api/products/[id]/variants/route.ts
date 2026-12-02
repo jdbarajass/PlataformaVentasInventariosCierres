@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth-helpers'
 import { productVariantSchema } from '@/lib/validations/product'
 import { variantConflictMessage } from '@/lib/variant-conflict-message'
 import { ordenarPorTalla } from '@/lib/tallas'
+import { ZodError } from 'zod'
 
 // GET - Listar variantes (tallas/código de barras) de un producto
 export async function GET(
@@ -87,14 +88,11 @@ export async function POST(
 
     return NextResponse.json(variant, { status: 201 })
   } catch (error) {
-    console.error('Error creating product variant:', error)
-
-    if (error instanceof Error && error.message.includes('Expected')) {
-      return NextResponse.json(
-        { error: 'Datos de validación inválidos' },
-        { status: 400 }
-      )
+    // Datos inválidos (Zod): 400 con su mensaje, sin registrarlo como falla del servidor.
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos de validación inválidos', details: error.errors }, { status: 400 })
     }
+    console.error('Error creating product variant:', error)
 
     return NextResponse.json(
       { error: 'Error al crear la variante' },

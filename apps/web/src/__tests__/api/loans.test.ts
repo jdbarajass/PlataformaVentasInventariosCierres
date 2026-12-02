@@ -33,24 +33,19 @@ describe('POST /api/loans', () => {
     requireAuthMock.mockResolvedValue(ADMIN_AUTH)
   })
 
-  // BUG conocido (no corregido en esta fase, ver docs/UNIFICACION_YJBMOTOCOM.md
-  // sección 80.6): la ruta distingue error de validación (400) de error
-  // inesperado (500) con `error.message.includes('Expected')`, pero el
-  // mensaje de un ZodError es el JSON de sus issues — la palabra aparece en
-  // minúscula ahí ("expected": "string"), nunca con mayúscula inicial. El
-  // resultado real es que CUALQUIER falla de validación cae al branch de
-  // 500 con un mensaje genérico, nunca al 400 con el mensaje específico que
-  // el esquema define (ej. "El producto es obligatorio"). Mismo patrón
-  // roto en otras 16 rutas del admin (grep de `error.message.includes(` +
-  // `Expected`).
-  it('rechaza un préstamo sin nombre de producto ni almacén (hoy con 500, no 400 — ver comentario)', async () => {
+  // Antes era un bug conocido (docs/UNIFICACION_YJBMOTOCOM.md sección 80.6):
+  // la ruta buscaba 'Expected' en el mensaje del ZodError y nunca lo
+  // encontraba, así que toda falla de validación salía como 500. Corregido
+  // el 2026-12-01 en las 16 rutas con `error instanceof ZodError`.
+  it('rechaza un préstamo sin nombre de producto ni almacén con 400', async () => {
     const { client } = createSupabaseMock()
     createAuthenticatedClientMock.mockReturnValue(client)
 
     const { POST } = await import('@/app/api/loans/route')
     const res = await POST(buildRequest({ product_title: '', warehouse: '' }))
 
-    expect(res.status).toBe(500)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Datos de validación inválidos')
     expect(client.from).not.toHaveBeenCalled()
   })
 

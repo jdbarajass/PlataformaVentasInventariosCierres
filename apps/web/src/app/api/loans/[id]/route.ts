@@ -3,7 +3,7 @@ import { createAuthenticatedClient, getServiceSupabase } from '@/lib/supabase'
 import { requireAuth } from '@/lib/auth-helpers'
 import { logAudit } from '@/lib/audit'
 import { isLoanRuleError } from '@/lib/loans'
-import { z } from 'zod'
+import { z, ZodError } from 'zod'
 
 const loanUpdateSchema = z.object({
   // Solo Pendiente <-> Devuelto. "Cobrado"/"Pagado" se alcanzan con
@@ -96,14 +96,11 @@ export async function PUT(
 
     return NextResponse.json(loan)
   } catch (error) {
-    console.error('Error updating loan:', error)
-
-    if (error instanceof Error && error.message.includes('Expected')) {
-      return NextResponse.json(
-        { error: 'Datos de validación inválidos' },
-        { status: 400 }
-      )
+    // Datos inválidos (Zod): 400 con su mensaje, sin registrarlo como falla del servidor.
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos de validación inválidos', details: error.errors }, { status: 400 })
     }
+    console.error('Error updating loan:', error)
 
     return NextResponse.json(
       { error: 'Error al actualizar el préstamo' },

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAuthenticatedClient } from '@/lib/supabase'
 import { requireAuth } from '@/lib/auth-helpers'
-import { z } from 'zod'
+import { z, ZodError } from 'zod'
 
 const itemSchema = z.object({
   description: z.string().min(1, 'La descripción es obligatoria'),
@@ -40,14 +40,11 @@ export async function POST(
 
     return NextResponse.json(item, { status: 201 })
   } catch (error) {
-    console.error('Error creating supplier invoice item:', error)
-
-    if (error instanceof Error && error.message.includes('Expected')) {
-      return NextResponse.json(
-        { error: 'Datos de validación inválidos' },
-        { status: 400 }
-      )
+    // Datos inválidos (Zod): 400 con su mensaje, sin registrarlo como falla del servidor.
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos de validación inválidos', details: error.errors }, { status: 400 })
     }
+    console.error('Error creating supplier invoice item:', error)
 
     return NextResponse.json(
       { error: 'Error al agregar el ítem' },

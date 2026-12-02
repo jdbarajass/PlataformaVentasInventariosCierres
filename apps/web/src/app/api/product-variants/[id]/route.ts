@@ -3,6 +3,7 @@ import { createAuthenticatedClient } from '@/lib/supabase'
 import { requireAuth } from '@/lib/auth-helpers'
 import { productVariantSchema } from '@/lib/validations/product'
 import { variantConflictMessage } from '@/lib/variant-conflict-message'
+import { ZodError } from 'zod'
 
 // PUT - Actualizar una variante (talla, código de barras, stock, costo, etc.)
 export async function PUT(
@@ -40,14 +41,11 @@ export async function PUT(
 
     return NextResponse.json(variant)
   } catch (error) {
-    console.error('Error updating product variant:', error)
-
-    if (error instanceof Error && error.message.includes('Expected')) {
-      return NextResponse.json(
-        { error: 'Datos de validación inválidos' },
-        { status: 400 }
-      )
+    // Datos inválidos (Zod): 400 con su mensaje, sin registrarlo como falla del servidor.
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos de validación inválidos', details: error.errors }, { status: 400 })
     }
+    console.error('Error updating product variant:', error)
 
     return NextResponse.json(
       { error: 'Error al actualizar la variante' },

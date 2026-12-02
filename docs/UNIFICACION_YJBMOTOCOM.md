@@ -3454,3 +3454,34 @@ sin cuenta?". Aceptar guarda sin cuenta (como antes); Cancelar vuelve al formula
 - No sale en: Cuentas (ajuste y transferencia ya obligan a escoger cuenta), filtros, ni Registrar Venta (toda venta
   entra a una cuenta, 00068).
 - Sin cambios en el API ni migraciones: "Sin cuenta" sigue siendo válido si se confirma.
+
+## 115. Barrido completo de las dos tiendas (2026-12-01)
+
+Pedido del usuario: revisar exhaustivamente que no haya errores ni bugs en ninguna de las dos tiendas.
+
+Qué se revisó y resultado:
+- **Dependencias**: en el PC de la casa, YJBMOTOCOM tenía instalado Next.js 14.1.0 aunque `package.json` y el lock
+  piden 15.5.23 (lo que usa Vercel). Se reinstaló con `npm ci`; desde ahí todo se probó sobre 15.5.23. YBMOTOCOM ya
+  estaba bien.
+- **Compilación de producción** (`next build`): OK en las dos (YBMOTOCOM con variables de relleno, porque en este PC no
+  tiene `.env.local`; en Vercel tiene las reales).
+- **`tsc`, lint y pruebas**: OK en las dos — YJBMOTOCOM 318/318, YBMOTOCOM 321/321.
+- **Lógica de la base** (`scripts/auditoria-ventas/audit.mjs`, PGlite con todas las migraciones): 62/62 en las dos.
+  Migración 00076 (`pglite`): 19/19 en las dos.
+- **Datos reales de YJBMOTOCOM** (solo lectura, por API): 1.075 ventas de mostrador, 1.355 ítems y 151 productos.
+  OK: total = suma de ítems; ítem = cantidad × precio − descuento; pagos desde la 00068 con cuenta; pagos positivos;
+  stock = suma de tallas; sin stock negativo; datáfono/Addi/SisteCrédito sin liberaciones vencidas (el cron está al
+  día); cuentas activas sin saldo negativo; 4x1000 coherente. Única diferencia: 38 ventas del **historial importado**
+  (`HIST-`, julio) cuyo total no cuadra con sus pagos (34 se importaron sin pagos, así venían en el Excel del
+  software local). Ninguna venta hecha en la app tiene ese problema; no se tocan.
+- **Comparación de código entre tiendas**: solo difieren lo propio de cada tienda (marca, FAQ, términos, privacidad)
+  y lo de NU → Datáfono de YBMOTOCOM. Se encontró que el arreglo del Dashboard de la sección 108 (el cliente de
+  servicio se crea en cada función, para que `next build` no exija la llave) no se había llevado a YBMOTOCOM: llevado.
+
+**Bug corregido (sección 80.6, estaba documentado como conocido):** 16 rutas del API distinguían "datos inválidos"
+(400) de "error del servidor" (500) buscando la palabra `Expected` en el mensaje del ZodError, que nunca la trae. Toda
+falla de validación salía como 500 "Error al crear…" y quedaba en el log como falla. Ahora usan
+`error instanceof ZodError` → 400 "Datos de validación inválidos" (con `details`), sin registrarlo como falla. Rutas:
+accounts, accounts/[id], categories, categories/[id], customer-credits/[id], loans, loans/[id], monthly-budgets,
+notes, notes/[id], product-variants/[id], products/[id], products/[id]/variants, supplier-invoice-items/[id],
+supplier-invoices, supplier-invoices/[id]/items. La prueba de `loans.test.ts` que fallaba ahora pasa y espera 400.
