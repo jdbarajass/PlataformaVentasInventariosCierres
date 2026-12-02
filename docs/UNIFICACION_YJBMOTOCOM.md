@@ -3526,3 +3526,14 @@ Detalle, definiciones y pruebas en `docs/RADIOGRAFIA_NEGOCIO.md` sección 5.
   radiografia-ventas.tsx` + `radiografia-negocio.tsx`. Sin migraciones (usa `colombian_holidays` de la 00055).
 - Pruebas: 360/360; datos reales 500 cruces OK (Fase 1 sigue en 995); navegador escritorio y celular sin errores.
 - Fase 1 replicada en YBMOTOCOM (sección de estado de ese repo).
+
+## 119. Radiografía del negocio, Fase 3 "Clientes y combos" (2026-12-02)
+
+Detalle, definiciones y pruebas en `docs/RADIOGRAFIA_NEGOCIO.md` sección 6.
+- Tercera pestaña en la Radiografía de Reportes: captura de clientes (total y por vendedor, sin las ventas
+  importadas), clientes nuevos y que vuelven, días entre compras, mejores clientes, dormidos con WhatsApp,
+  categorías y productos que se compran juntos. En celular las pestañas usan textos cortos.
+- `GET /api/reports/radiografia-clientes` + `lib/reports/radiografia-clientes.ts` + `components/reportes/
+  radiografia-clientes.tsx`. Sin migraciones.
+- Pruebas: 376/376; datos reales 121 cruces OK (Fases 1 y 2 siguen en 995 y 500); navegador sin errores.
+- Hallazgos: 0 de 316 ventas de mostrador con cliente; en YBMOTOCOM el correo de relleno es `mostrador@yjbmotocom.com`.

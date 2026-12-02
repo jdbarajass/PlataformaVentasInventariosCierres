@@ -11,7 +11,7 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Radiografía del negocio — métricas en Reportes (2026-12-02) — Fases 1 y 2 hechas
+## Radiografía del negocio — métricas en Reportes (2026-12-02) — las 3 fases hechas, falta el push
 
 Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando cada una de punta a punta.
 - [x] Fase 1 "Comprar mejor" (ABC, agotados, por agotarse, tallas agotadas, margen bajo, curva de tallas) en
@@ -22,9 +22,17 @@ Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando c
 - [x] Fase 2 "Vender a la hora correcta" (comparación, mapa de calor, quincena, festivos) en YJBMOTOCOM: 360/360,
   500 cruces con datos reales, navegador escritorio y celular. Sin migraciones.
 - [x] Fase 2 replicada en YBMOTOCOM (commit local): 363/363, 486 cruces con sus datos, navegador OK.
-- [ ] El usuario revisa la Fase 2.
-- [ ] Push de los dos repos (cuando el usuario lo pida).
-- [ ] Fase 3 "Clientes y combos".
+- [x] El usuario aprobó la Fase 2 (2026-12-02).
+- [x] Fase 3 "Clientes y combos" (captura de clientes por vendedor, nuevos y que vuelven, mejores, dormidos con
+  WhatsApp, combos) en las dos tiendas: YJBMOTOCOM 376/376 y 121 cruces con datos reales; YBMOTOCOM 379/379 y
+  104 cruces (Fases 1 y 2 de YB siguen en 572 y 486); navegador OK en las dos.
+- [ ] Push de los dos repos: el usuario lo pidió para el final, cuando las 3 fases estén listas (cada commit ya
+  lleva su documentación).
+- [ ] Decidir: **0 de 316 ventas de mostrador de YJBMOTOCOM tienen al cliente**. Sin eso la pestaña de clientes no
+  sirve. Opción propuesta: un recordatorio en Registrar Venta para pedir el celular (no se ha tocado Registrar Venta).
+- [ ] YBMOTOCOM: las ventas de mostrador sin correo quedan con `mostrador@yjbmotocom.com` (relleno que pone la
+  función `create_pos_sale`, copiada de YJBMOTOCOM). No se ve en pantalla; arreglarlo pide una migración en YB o
+  mandar el correo desde el API. Decidir si se corrige.
 - [ ] YBMOTOCOM, dato: CASCO XTRONG R1 está en la categoría Accesorios (debería ser Cascos).
 
 ## Barrido completo de las dos tiendas (2026-12-01) — hecho y subido

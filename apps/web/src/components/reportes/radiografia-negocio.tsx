@@ -4,14 +4,17 @@ import { useState } from 'react'
 import { ScanSearch } from 'lucide-react'
 import { RadiografiaComprasSection } from '@/components/reportes/radiografia-compras'
 import { RadiografiaVentasSection } from '@/components/reportes/radiografia-ventas'
+import { RadiografiaClientesSection } from '@/components/reportes/radiografia-clientes'
 
 // Reportes → Radiografía del negocio (docs/RADIOGRAFIA_NEGOCIO.md): una pestaña
 // por fase. Solo Admin (lo decide la página; cada API también lo exige). Solo se
 // monta la pestaña abierta, así que solo esa consulta el servidor.
 
 const TABS = [
-  { id: 'compras', label: '¿Qué comprar?' },
-  { id: 'ventas', label: '¿Cuándo se vende?' },
+  // `short`: en celular las tres pestañas caben sin desplazarse.
+  { id: 'compras', label: '¿Qué comprar?', short: 'Comprar' },
+  { id: 'ventas', label: '¿Cuándo se vende?', short: 'Cuándo vender' },
+  { id: 'clientes', label: 'Clientes y combos', short: 'Clientes' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -33,11 +36,12 @@ export function RadiografiaNegocio({
         <p className="text-sm text-muted-foreground">Usa el rango de fechas de arriba · solo lo ve el administrador</p>
       </div>
       <div className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Radiografía del negocio">
-        {TABS.map(({ id, label }) => (
+        {TABS.map(({ id, label, short }) => (
           <button
             key={id}
             type="button"
             role="tab"
+            aria-label={label}
             id={`radiografia-tab-${id}`}
             aria-selected={tab === id}
             aria-controls={`radiografia-panel-${id}`}
@@ -46,15 +50,18 @@ export function RadiografiaNegocio({
               tab === id ? 'border-cyan-500 text-cyan-500' : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            {label}
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{label}</span>
           </button>
         ))}
       </div>
       <div role="tabpanel" id={`radiografia-panel-${tab}`} aria-labelledby={`radiografia-tab-${tab}`}>
         {tab === 'compras' ? (
           <RadiografiaComprasSection accessToken={accessToken} dateFrom={dateFrom} dateTo={dateTo} />
-        ) : (
+        ) : tab === 'ventas' ? (
           <RadiografiaVentasSection accessToken={accessToken} dateFrom={dateFrom} dateTo={dateTo} />
+        ) : (
+          <RadiografiaClientesSection accessToken={accessToken} dateFrom={dateFrom} dateTo={dateTo} />
         )}
       </div>
     </section>

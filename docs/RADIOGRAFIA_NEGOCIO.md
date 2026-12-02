@@ -1,7 +1,7 @@
 # Radiografía del negocio — métricas para vender más (propuesta, 2026-12-02)
 
-> Estado: **Fases 1 y 2 hechas y probadas en las dos tiendas (2026-12-02), commits locales sin subir.** Fase 3
-> pendiente. El usuario pidió ponerla en **Reportes** e ir fase por fase, probando
+> Estado: **las 3 fases hechas y probadas en las dos tiendas (2026-12-02); un commit local por fase en cada repo,
+> con su documentación. Falta solo el push** (el usuario lo hará al final). El usuario pidió ponerla en **Reportes** e ir fase por fase, probando
 > cada una de punta a punta antes de seguir.
 > Aplica a las dos tiendas (YJBMOTOCOM y YBMOTOCOM): lo que se construya se replica en las dos.
 > Pedido del usuario: "¿hay métricas del negocio, como mejores horas de venta o qué productos se venden más?
@@ -162,3 +162,55 @@ Datos reales que salieron (31 días al 2026-12-02, YJBMOTOCOM): ventas +2,5 % co
 12,5 % menos ventas (el ticket promedio subió 17,1 %) y la ganancia bajó 11,3 %; la hora que más vende es de 3 a 4
 p. m. (23,3 % de la venta); la más floja de 10 a 11 a. m.; **la quincena (15 al 20) vendió 49 % menos por día que el
 resto del mes** y el inicio de mes 25 % más; sábados, domingos y festivos venden más por día que entre semana.
+
+## 6. Fase 3 — "Clientes y combos" (hecha 2026-12-02)
+
+Dónde: Reportes → Radiografía del negocio → pestaña **"Clientes y combos"** (en celular las pestañas usan textos
+cortos: Comprar, Cuándo vender, Clientes). Muestra datos de contacto de clientes: solo admin (página y API).
+
+Qué muestra:
+- **¿Se está registrando al cliente?** % de ventas de mostrador del rango con cliente identificado (celular, cédula
+  o cliente registrado buscado en Registrar Venta), en total y **por vendedor**. Si es menos del 50 % sale un aviso
+  con la recomendación. No cuenta las ventas importadas del software anterior (`HIST-…`, ahí no se podía registrar
+  al cliente); lo dice en pantalla.
+- **Clientes**: en el rango, nuevos (primera compra en el rango), que volvieron (y qué % de la venta identificada
+  hicieron), cada cuánto vuelven (días promedio entre compras de días distintos).
+- **Mejores clientes del rango** y **clientes dormidos** (más de 90 días sin comprar, a hoy, primero los que más
+  han comprado), con contacto y botón de **WhatsApp** (`wa.me/57…`, solo celulares de 10 dígitos que empiezan por 3).
+- **Combos**: % de ventas con 2 o más productos distintos del catálogo, unidades por venta, **categorías que se
+  compran juntas** y **productos que se compran juntos** (pares que se repiten 2 o más veces), con "de N ventas con
+  X, el % llevó también Y".
+- Si no hay clientes identificados, la sección de clientes explica por qué en vez de salir vacía.
+
+Cómo se reconoce a un cliente (`lib/reports/radiografia-clientes.ts`): cliente registrado (`user_id`), cédula
+(`metadata.customer_id_number`), teléfono (últimos 10 dígitos: `+57 300…` = `300…`) o, solo online, el correo real.
+El correo de relleno `mostrador@…` que la base pone a las ventas de mostrador no cuenta. Si dos datos aparecen en la
+misma venta (teléfono y cédula), todas las ventas con cualquiera de los dos son de la misma persona. Para nuevos, que
+vuelven y dormidos se mira toda la historia (también las importadas); para los combos, solo el rango.
+
+Código: `lib/reports/radiografia-clientes.ts`, `app/api/reports/radiografia-clientes/route.ts` (GET, solo admin,
+rango máx. 366 días, paginado), `components/reportes/radiografia-clientes.tsx`; pestaña nueva en
+`radiografia-negocio.tsx`. Sin migraciones.
+
+Pruebas:
+- `__tests__/lib/radiografia-clientes.test.ts` (9) y `__tests__/api/reports-radiografia-clientes.test.ts` (7); suite
+  376/376, `tsc` y lint OK.
+- Datos reales de YJBMOTOCOM: **121 cruces OK, 0 fallas** en 5 rangos, contra un recálculo independiente (los
+  clientes agrupados por otro método): captura total y por vendedor, clientes conocidos, nuevos y que vuelven, días
+  entre compras, dormidos, ventas con 2+ productos, unidades por venta y cada par de productos y de categorías. Las
+  Fases 1 y 2 siguen en 995 y 500 cruces OK.
+- Navegador escritorio y celular: las tres pestañas, "Ver los N", rango de un año, pestañas y páginas sin
+  desplazamiento lateral, sin errores de consola.
+- YBMOTOCOM (réplica): 379/379; con sus datos **104 cruces OK** (Fases 1 y 2: 572 y 486); navegador igual de
+  limpio. Allá sí se registra al cliente en parte: 5 de 29 ventas de mostrador (Marylin 2 de 16 en noviembre).
+
+Datos reales que salieron (YJBMOTOCOM): **0 de 316 ventas de mostrador hechas en la app tienen al cliente**
+(Deiby 0/252, Sindy 0/55, Admin 0/9 en el año). Solo hay 3 clientes conocidos (del historial importado de junio) y
+los 3 están dormidos. El 9 % de las ventas lleva más de un producto (1,3 unidades por venta); **Cascos +
+Audio/Intercomunicadores** es la pareja que más se repite (44 veces en el año: el 34 % de las ventas con casco llevó
+intercomunicador), seguida de Accesorios + Cascos (26).
+
+Hallazgos que quedan para decidir (en `docs/PENDIENTES.md`):
+- La métrica de clientes solo se llena si se registra al cliente. Opción: un recordatorio en Registrar Venta.
+- En YBMOTOCOM las ventas de mostrador sin correo quedan con `mostrador@yjbmotocom.com` (la función de la base se
+  copió de YJBMOTOCOM). No se ve en pantalla y la Radiografía no lo usa, pero lleva el nombre de la otra tienda.
