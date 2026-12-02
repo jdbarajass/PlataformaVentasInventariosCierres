@@ -11,13 +11,13 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## YBMOTOCOM: NU pasa a ser "Datáfono" (2026-12-01) — solo YBMOTOCOM, código subido (`f568901`)
+## YBMOTOCOM: NU pasa a ser "Datáfono" (2026-12-01) — solo YBMOTOCOM, código subido (`f568901`) y cuenta renombrada
 
 Pedido del usuario: en YBMOTOCOM no hay NU, donde decía NU debe decir Datáfono. Queda un solo "Datáfono" (el de la
 plata al día hábil siguiente); las ventas viejas de NU se suman como Datáfono. Sin migración. Detalle en
 `docs/ESTADO_YBMOTOCOM.md` del repo de YBMOTOCOM. YJBMOTOCOM no cambia (allá NU sí existe).
-- [ ] Correr `scripts/renombrar-cuenta-nu-a-datafono.sql` (repo de YBMOTOCOM) en Supabase `ccoehayafcvfrnqnuhfa`:
-  la cuenta "NU" pasa a llamarse "Datáfono".
+- [x] Cuenta "NU" renombrada a "Datáfono" por el usuario el 2026-12-01 (captura del SQL Editor, proyecto
+  `ccoehayafcvfrnqnuhfa`: método `nu`, activa, saldo $391.600 sin cambios).
 - [ ] Revisar en Comisiones y Gastos Fijos de YBMOTOCOM que la tasa de **Datáfono** sea la correcta.
 - [ ] Probar en vivo: Registrar Venta muestra un solo "Datáfono" y la venta entra a la cuenta el día hábil siguiente.
 
