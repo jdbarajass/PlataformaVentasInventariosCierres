@@ -1,7 +1,7 @@
 # Radiografía del negocio — métricas para vender más (propuesta, 2026-12-02)
 
-> Estado: **las 3 fases hechas y probadas en las dos tiendas (2026-12-02); un commit local por fase en cada repo,
-> con su documentación. Falta solo el push** (el usuario lo hará al final). El usuario pidió ponerla en **Reportes** e ir fase por fase, probando
+> Estado: **las 3 fases hechas, probadas y subidas en las dos tiendas (2026-12-02)**, un commit por fase en cada
+> repo con su documentación (YJBMOTOCOM `10562e7`, `173092b`, `4b92ea3`; YBMOTOCOM `30a7c036`, `d9792f13`, `24fed497`). El usuario pidió ponerla en **Reportes** e ir fase por fase, probando
 > cada una de punta a punta antes de seguir.
 > Aplica a las dos tiendas (YJBMOTOCOM y YBMOTOCOM): lo que se construya se replica en las dos.
 > Pedido del usuario: "¿hay métricas del negocio, como mejores horas de venta o qué productos se venden más?

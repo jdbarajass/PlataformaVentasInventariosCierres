@@ -11,7 +11,7 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Radiografía del negocio — métricas en Reportes (2026-12-02) — las 3 fases hechas, falta el push
+## Radiografía del negocio — métricas en Reportes (2026-12-02) — las 3 fases hechas y SUBIDAS
 
 Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando cada una de punta a punta.
 - [x] Fase 1 "Comprar mejor" (ABC, agotados, por agotarse, tallas agotadas, margen bajo, curva de tallas) en
@@ -26,16 +26,19 @@ Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando c
 - [x] Fase 3 "Clientes y combos" (captura de clientes por vendedor, nuevos y que vuelven, mejores, dormidos con
   WhatsApp, combos) en las dos tiendas: YJBMOTOCOM 376/376 y 121 cruces con datos reales; YBMOTOCOM 379/379 y
   104 cruces (Fases 1 y 2 de YB siguen en 572 y 486); navegador OK en las dos.
-- [ ] Push de los dos repos: el usuario lo pidió para el final, cuando las 3 fases estén listas (cada commit ya
-  lleva su documentación).
+- [x] Push de los dos repos (2026-12-02, desde otra red): YJBMOTOCOM `cd6b2a2..70aa1d6`, YBMOTOCOM
+  `69ebda78..e3f94278` (3 fases + correo de relleno, cada commit con su documentación).
+- [ ] Revisar en Vercel que los dos despliegues terminen y abrir Reportes → Radiografía del negocio en cada tienda.
 - [x] Decisión del usuario (2026-12-02): **no** se pone recordatorio en Registrar Venta para pedir el celular; se
   deja así (hoy 0 de 316 ventas de mostrador de YJBMOTOCOM tienen al cliente).
 - [x] Correo de relleno por tienda (2026-12-02, sin migración): las ventas de mostrador nuevas de YBMOTOCOM quedan
   con `mostrador@ybmotocom.com` (antes `mostrador@yjbmotocom.com`). El Dashboard muestra "Cliente de mostrador" en vez
   del correo de relleno en las dos tiendas. Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 120.
 - [ ] YBMOTOCOM: correr `scripts/correo-mostrador-ybmotocom.sql` (repo de YBMOTOCOM) en su SQL Editor para pasar las
-  ventas viejas al correo nuevo (opcional: ya no se ven en pantalla). Después del push.
-- [ ] YBMOTOCOM, dato: CASCO XTRONG R1 está en la categoría Accesorios (debería ser Cascos).
+  ventas viejas al correo nuevo (opcional: ya no se ven en pantalla). El push ya se hizo: se puede correr.
+- [x] YBMOTOCOM, dato (2026-12-02): CASCO XTRONG R1 pasado de Accesorios a **Cascos** por script con la llave de
+  servicio (solo `category_id`), a pedido del usuario; queda en Auditoría (`product_updated`). El código de barras no
+  cambia.
 
 ## Barrido completo de las dos tiendas (2026-12-01) — hecho y subido
 
