@@ -100,13 +100,16 @@ export default function CalculadoraPage() {
   const [rapPrecio, setRapPrecio] = useState('')
 
   useEffect(() => {
-    fetch('/api/settings')
+    if (!session?.access_token) return
+    // Con la sesión: sin ella /api/settings responde como a un visitante y
+    // oculta pos_commission_rates (antes la calculadora quedaba sin comisiones).
+    fetch('/api/settings', { headers: { Authorization: `Bearer ${session.access_token}` } })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json?.data?.pos_commission_rates) setRates(json.data.pos_commission_rates)
       })
       .catch(() => {})
-  }, [])
+  }, [session?.access_token])
 
   useEffect(() => {
     if (!isAdmin) return

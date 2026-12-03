@@ -383,8 +383,11 @@ function VentasDiaContent() {
   useEffect(() => { fetchDailyNotes() }, [fetchDailyNotes])
 
   useEffect(() => {
-    if (!canViewProfit) return
-    fetch('/api/settings')
+    if (!canViewProfit || !session?.access_token) return
+    // Con la sesión: sin ella /api/settings responde como a un visitante y
+    // oculta fixed_monthly_expenses (antes llegaba vacío y la utilidad real
+    // del día no restaba el gasto fijo diario).
+    fetch('/api/settings', { headers: authHeaders() })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         const fixed = json?.data?.fixed_monthly_expenses
@@ -394,7 +397,7 @@ function VentasDiaContent() {
         }
       })
       .catch(() => {})
-  }, [canViewProfit])
+  }, [canViewProfit, session?.access_token, authHeaders])
 
   useEffect(() => {
     if (!editQuery.trim() || !session?.access_token) {

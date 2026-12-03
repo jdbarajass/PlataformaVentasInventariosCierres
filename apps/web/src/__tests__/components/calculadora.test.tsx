@@ -7,7 +7,8 @@ import CalculadoraPage from '@/app/admin/calculadora/page'
 // propio fetch a /api/pos/search — así el DOM queda estable y no hay que
 // mockear esa segunda ruta para estos tests, que solo verifican fórmulas.
 vi.mock('@/lib/auth-context', () => ({
-  useAuth: () => ({ userProfile: { role: 'seller' }, session: null }),
+  // Con sesión: /api/settings solo devuelve las comisiones a quien la manda.
+  useAuth: () => ({ userProfile: { role: 'seller' }, session: { access_token: 'tok' } }),
 }))
 
 // Ubica el input de dinero asociado a una etiqueta de texto plano (el
@@ -59,6 +60,8 @@ describe('Calculadora — Costo + Precio → Margen y comisión', () => {
     expect(screen.getByText('$ 154.500')).toBeInTheDocument()
     // La ganancia mostrada no cambia por la comisión (se traslada, no se resta)
     expect(screen.getByText('$ 50.000')).toBeInTheDocument()
+    // Las comisiones se piden con la sesión (sin ella la ruta las oculta).
+    expect(global.fetch).toHaveBeenCalledWith('/api/settings', { headers: { Authorization: 'Bearer tok' } })
   })
 })
 

@@ -366,14 +366,16 @@ export default function VentasPage() {
   }, [])
 
   useEffect(() => {
-    if (!canViewProfit) return
-    fetch('/api/settings')
+    if (!canViewProfit || !session?.access_token) return
+    // Con la sesión: sin ella /api/settings oculta pos_commission_rates
+    // (la comisión guardada la calcula el servidor; esto es solo la vista previa).
+    fetch('/api/settings', { headers: authHeaders() })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json?.data?.pos_commission_rates) setCommissionRates(json.data.pos_commission_rates)
       })
       .catch(() => {})
-  }, [canViewProfit])
+  }, [canViewProfit, session?.access_token, authHeaders])
 
   // Sin texto de búsqueda se muestra igual una grilla navegable (modo
   // catálogo, como el POS de Alegra) — /api/pos/search ya soporta esto.
