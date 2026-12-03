@@ -38,9 +38,11 @@ tampoco se marcaron "Montado". Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` secci
 - [x] Decidido el 2026-12-03 (sección 125): lo pagado desde Finanzas es costo del mes. Historial Mensual muestra por
   día lo mismo que Ventas del Día y lo de Finanzas resta solo en el total del mes. Subido y verificado en vivo.
 - [x] YJBMOTOCOM: gasto "Casco montado Tech" ($86.000, 28/11) pasado a "Montado" el 2026-12-03 (sin mover plata).
-- [ ] YJBMOTOCOM: **el usuario corre `scripts/corregir-costos-ventas-2026-12-03.sql`** en el SQL Editor de
-  `agwjqetdlgmqtnepaqzj`: pone costo = 70 % del precio a los 14 ítems vendidos sin costo (sep 4, oct 10; decisión del
-  usuario porque ya no se sabe el costo real) y al CASCO TECH costo $86.000 + marca de montado. Luego verificar.
+- [x] YJBMOTOCOM: `scripts/corregir-costos-ventas-2026-12-03.sql` **corrido por el usuario el 2026-12-03** (captura:
+  15 filas, ninguna en 0). Costo = 70 % del precio en los 14 ítems sin costo y CASCO TECH $86.000 + montado.
+  Verificado por la app: utilidad septiembre $899.729 → $637.229, octubre $952.329 → $192.829, noviembre −$272.266 →
+  −$182.266 (montado de noviembre $120.000).
+- [x] Push de la categoría Planilla (sección 126) y de "utilidad a la fecha" (sección 127), verificados en vivo.
 - Menor, viene de antes: el número de factura usa la fecha UTC (venta del 02/12 7:30 p. m. → `YBM-20261203-…`).
 
 ## Ventas del Día / Calculadora / Registrar Venta sin gastos fijos ni comisiones (2026-12-03) — corregido en las dos y SUBIDO
