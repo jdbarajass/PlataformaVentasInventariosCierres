@@ -11,6 +11,15 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
+## Finanzas → Mes: producto propio y montado (2026-12-03) — hecho en las dos tiendas, commits locales, falta el push
+
+Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 121. Sin migración. Commits: YBMOTOCOM `d5194cb`, YJBMOTOCOM
+el cherry-pick con autor jdbarajass. Pruebas, `tsc`, lint y `next build` OK en las dos.
+- [ ] Push de los dos repos (lo hace el usuario).
+- [ ] Probar en vivo con el admin en cada tienda: Finanzas → Mes de diciembre, propio + montado = Ventas netas, y el
+  montado igual a Rendimiento Vendedores con el filtro "Montados"; en celular, la tarjeta sin desplazamiento lateral;
+  el Excel del Mes trae la hoja "Propio y montado".
+
 ## Radiografía del negocio — métricas en Reportes (2026-12-02) — las 3 fases hechas y SUBIDAS
 
 Plan y detalle en `docs/RADIOGRAFIA_NEGOCIO.md`. Se va fase por fase, probando cada una de punta a punta.

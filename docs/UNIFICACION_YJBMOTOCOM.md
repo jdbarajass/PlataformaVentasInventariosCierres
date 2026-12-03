@@ -3559,3 +3559,26 @@ Pedido del usuario: en YBMOTOCOM las ventas de mostrador sin correo quedaban con
 - Pruebas: `__tests__/lib/pos-placeholder-email.test.ts` y aserciones nuevas en `loans.test.ts` (Cobrar y Lo vendí)
   y `pos-sales-loyalty.test.ts` (Registrar Venta); suite 379/379, `tsc` y lint OK. En vivo (YJBMOTOCOM): el Dashboard
   muestra "Cliente de mostrador" y ningún `mostrador@`; factura clásica y recibo térmico sin `mostrador@`.
+
+## 121. Finanzas → Mes: producto propio y montado (2026-12-03)
+
+Pedido del usuario (desde YBMOTOCOM, para las dos tiendas): los montados venden igual pero dejan mucho menos
+utilidad (casco de $2.000.000: del proveedor cuesta $1.000.000; montado de otra tienda, $1.900.000), así que "cuánto
+vendí" no dice si el mes fue bueno. Verlo separado y también el total. **Sin migración** (usa `is_mounted` de la 00075,
+corrida en las dos). Commit `d5194cb` de YBMOTOCOM, traído con `git cherry-pick -x`.
+- `lib/finance/income-statement.ts`: `bySource.own` y `bySource.mounted` (ventas netas, costo, utilidad bruta,
+  margen, % de las ventas y unidades). Montado = Σ `total_cents` de las líneas con `is_mounted`; propio = ventas netas
+  − montado (descuentos de la orden y envío quedan en propio). Así suman exacto el total y coinciden con la regla de la
+  meta del equipo (`api/reports/team-sales`), que ya excluía los montados así.
+- Consultas: `fetchPeriodOrders` (Mes y Flujo de caja) y la de `api/finance/year` traen `order_items.is_mounted`.
+- Finanzas → Mes: tarjeta "Producto propio y montado" (fila por parte + Total igual al estado de resultados, cambio de
+  ventas vs. el mes anterior, aviso "sin los montados el margen bruto sería X %"). En celular se ocultan "% de ventas"
+  y "Costo" (el % va debajo de las ventas) para no desplazarse a los lados.
+- Excel/PDF del Mes: sección "Propio y montado" con fila Total. La prueba de `finance-report.test.ts` busca las
+  secciones por título (antes por posición).
+- Decisión del usuario en la misma conversación: **todo tiene costo**; la idea de "vender sin costo" se descartó.
+- Pruebas: `tsc`, lint y suite completa en las dos (YJBMOTOCOM 381/381, YBMOTOCOM 384/384); `next build` OK en las
+  dos. Casos revisados: partes suman exacto (propio es el resto), ventas viejas sin marca = propio, mes vacío sin
+  división por cero, canceladas fuera (solo `paid`), envío online en propio.
+- Falta probar en vivo con el admin (el cruce contra la base real no se autorizó en la sesión): Finanzas → Mes de
+  diciembre, propio + montado = Ventas netas y montado = Rendimiento Vendedores con el filtro "Montados".
