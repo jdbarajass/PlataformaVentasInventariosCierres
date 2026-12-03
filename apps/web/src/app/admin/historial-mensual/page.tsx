@@ -259,6 +259,14 @@ export default function HistorialMensualPage() {
   const positiveDays = diasConVenta.filter((d) => d.utilidadRealDia >= 0).length
   const negativeDays = diasConVenta.filter((d) => d.utilidadRealDia < 0).length
   const noSalesDays = dailyArray.length - diasConVenta.length
+  // Mes en curso: además de la utilidad del mes completo (que resta todo el
+  // gasto fijo del mes desde el día 1), la utilidad A LA FECHA resta solo el
+  // gasto fijo de los días corridos. Es la suma de la utilidad de cada día
+  // menos lo pagado desde Finanzas (pedido del usuario, 2026-12-03).
+  const esMesEnCurso = todayBogota.slice(0, 7) === `${year}-${String(month).padStart(2, '0')}`
+  const diasCorridos = dailyArray.length
+  const fijoALaFecha = Math.min(dailyFixedExpense * diasCorridos, fixedMonthlyTotal)
+  const utilidadALaFecha = grossProfit - totalOperatingExpenses - fijoALaFecha
   const diaMasRentable = diasConVenta.length > 0 ? diasConVenta.reduce((a, b) => (b.gananciaNeta > a.gananciaNeta ? b : a)) : null
   // Solo para la lista "Ventas por día" en pantalla: el día más reciente
   // primero, para no tener que hacer scroll hasta el final del mes para
@@ -696,7 +704,7 @@ export default function HistorialMensualPage() {
           </div>
 
           {canViewProfit && (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+            <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${esMesEnCurso ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
               <div className="rounded-xl border bg-card p-3 sm:p-4">
                 <p className="text-sm text-muted-foreground">Costo total</p>
                 <p className="text-lg font-bold sm:text-xl">{formatPrice(totalCost)}</p>
@@ -728,7 +736,24 @@ export default function HistorialMensualPage() {
                     Incluye {formatPrice(financeOnlyExpenses)} pagados desde Finanzas (no se cargan a un día)
                   </p>
                 )}
+                {esMesEnCurso && (
+                  <p className="text-xs text-muted-foreground">Resta el gasto fijo del mes completo ({formatPrice(fixedMonthlyTotal)})</p>
+                )}
               </div>
+              {esMesEnCurso && (
+                <div className="rounded-xl border bg-card p-3 sm:p-4">
+                  <div className="flex items-center gap-2">
+                    <PiggyBank className="h-4 w-4 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">Utilidad a la fecha ({diasCorridos} {diasCorridos === 1 ? 'día' : 'días'})</p>
+                  </div>
+                  <p className={`text-lg font-bold sm:text-xl ${utilidadALaFecha >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                    {formatPrice(Math.round(utilidadALaFecha / 100) * 100)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Resta solo el gasto fijo de los días corridos ({formatPrice(Math.round(fijoALaFecha / 100) * 100)})
+                  </p>
+                </div>
+              )}
               <div className="rounded-xl border bg-card p-3 sm:p-4">
                 <p className="text-sm text-muted-foreground">Días positivos / negativos</p>
                 <p className="text-lg font-bold sm:text-xl">{positiveDays} / {negativeDays}</p>
@@ -770,7 +795,7 @@ export default function HistorialMensualPage() {
                       <div className="flex-1"><div className="h-5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600" style={{ width: `${(d.revenue / maxDaily) * 100}%` }} /></div>
                       <span className="w-28 text-right text-sm font-medium max-sm:w-auto">{formatPrice(d.revenue)}</span>
                       {canViewProfit && (
-                        <div className="flex w-48 shrink-0 flex-col items-end justify-center gap-0.5 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-end max-sm:gap-2">
+                        <div className="flex w-48 shrink-0 flex-col items-end justify-center gap-0.5 max-sm:w-full max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:justify-end max-sm:gap-x-2 max-sm:gap-y-0">
                           <Badge
                             variant="outline"
                             className={
@@ -792,6 +817,12 @@ export default function HistorialMensualPage() {
                               {d.utilidadRealDia >= 0
                                 ? `+${formatPrice(Math.round(d.utilidadRealDia / 100) * 100)}`
                                 : `Faltan ${formatPrice(Math.round(Math.abs(d.utilidadRealDia) / 100) * 100)}`}
+                            </span>
+                          )}
+                          {!d.sinVenta && (
+                            <span className="whitespace-nowrap text-[11px] text-muted-foreground max-sm:w-full max-sm:text-right">
+                              Ya restado: {formatPrice(Math.round(dailyFixedExpense / 100) * 100)} fijo del día
+                              {d.gastosDia > 0 && ` + ${formatPrice(d.gastosDia)} gastos`}
                             </span>
                           )}
                         </div>
