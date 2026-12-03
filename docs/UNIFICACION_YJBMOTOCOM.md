@@ -3699,3 +3699,12 @@ Commit `9ec7f29` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
   editar la venta (recalcula costo de toda la venta y vuelve a mover inventario y cuentas), así que va
   `scripts/corregir-costos-ventas-2026-12-03.sql` (solo `order_items.cost_cents`/`is_mounted` de 15 líneas por id,
   con condición del valor actual; sin disparadores en `order_items`). Lo corre el usuario.
+
+## 128. Historial Mensual: qué es la ganancia neta y cuánto se puede gastar (2026-12-03)
+
+Commit `8521d9b` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass).
+- "Ganancia neta" conserva el nombre (pedido del usuario) con la nota "Ganancia de la mercancía (ventas − costo). Aún
+  no resta gastos ni sueldos".
+- Lo que se puede gastar sin afectar el local: en el mes en curso es la "Utilidad a la fecha"; en un mes cerrado, la
+  "Utilidad real del mes". Cada tarjeta lo dice; si es negativa dice que no quedó nada libre.
+- Pruebas: YBMOTOCOM 390/390, YJBMOTOCOM 387/387; `tsc`, lint y `next build` OK en las dos.
