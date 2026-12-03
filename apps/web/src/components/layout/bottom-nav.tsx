@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useShopPathname } from '@/lib/use-shop-pathname'
 import { Home, Grid3X3, ShoppingCart, User, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCart } from '@/lib/cart-context'
@@ -36,7 +36,7 @@ const navItems = [
 ]
 
 export function BottomNav() {
-  const pathname = usePathname()
+  const pathname = useShopPathname()
   const { totalItems } = useCart()
   const cartCount = totalItems || 0
 

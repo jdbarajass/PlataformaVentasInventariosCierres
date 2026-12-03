@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useShopPathname } from '@/lib/use-shop-pathname'
 import {
   ShoppingCart, Menu, Search, User, X, LogIn,
   ChevronDown, HardHat, Hand, Shirt, Wrench,
@@ -39,7 +39,7 @@ interface HeaderProps {
 }
 
 export function Header({ whatsappNumber = BRAND.whatsapp }: HeaderProps) {
-  const pathname     = usePathname()
+  const pathname     = useShopPathname()
   const { totalItems, toggleCart } = useCart()
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
