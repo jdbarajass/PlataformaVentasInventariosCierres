@@ -10,7 +10,7 @@
 // Ventas del Día y las pantallas de Finanzas) debe usar utilityExpenseCents /
 // countsInUtility en vez de sumar operating_expenses directamente.
 
-import { GMF_CATEGORY, LEGACY_GMF_CATEGORY } from '@/lib/expense-categories'
+import { GMF_CATEGORY, LEGACY_GMF_CATEGORY, PAYROLL_TAX_CATEGORY } from '@/lib/expense-categories'
 
 // 'montado' (decisión del usuario, 2026-12-03): lo que se le paga a la otra
 // tienda por un producto montado. La plata sale de la cuenta, pero NO resta
@@ -58,6 +58,7 @@ export function expenseClass(category: string | null | undefined): ExpenseClass 
 const FIXED_FIELD_BY_CATEGORY: Record<string, keyof Omit<FixedMonthlyExpenses, 'dias_mes'>> = {
   Arriendo: 'arriendo_cents',
   Sueldo: 'sueldo_cents',
+  [PAYROLL_TAX_CATEGORY]: 'sueldo_cents',
   Luz: 'servicios_cents',
   Servicios: 'servicios_cents',
 }

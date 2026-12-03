@@ -29,6 +29,7 @@ import {
   type ExpenseClass,
   type FixedMonthlyExpenses,
 } from './expense-classes'
+import { PAYROLL_TAX_CATEGORY } from '@/lib/expense-categories'
 
 export interface StatementOrderItem {
   qty: number
@@ -225,7 +226,7 @@ export function buildIncomeStatement(input: StatementInput): IncomeStatement {
   const ownerWithdrawals = sumWhere((l) => l.cls === 'retiro')
   const investments = sumWhere((l) => l.cls === 'inversion')
   const coveredByFixed = sumWhere((l) => l.coveredByFixed)
-  const payroll = fixed && fixed.sueldo_cents > 0 ? fixed.sueldo_cents : sumWhere((l) => l.category === 'Sueldo')
+  const payroll = fixed && fixed.sueldo_cents > 0 ? fixed.sueldo_cents : sumWhere((l) => l.category === 'Sueldo' || l.category === PAYROLL_TAX_CATEGORY)
 
   const operatingProfit = grossProfit - operatingExpenses
   const netProfit = operatingProfit - financialExpenses

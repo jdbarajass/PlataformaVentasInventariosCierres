@@ -1,3 +1,5 @@
+import { BRAND } from '@/config/brand'
+
 // Categorías cerradas de gasto operativo / presupuesto — igual que el
 // software local (models/gasto_dia.py: CATEGORIAS_GASTO), que restringe la
 // categoría a esta lista fija para evitar "gastos huérfanos" (un gasto que
@@ -26,7 +28,15 @@ export const GMF_CATEGORY = '4X1000 impuestos (Gastos Bancarios)'
 /** Nombre anterior de GMF_CATEGORY (antes de la migración 00064). */
 export const LEGACY_GMF_CATEGORY = 'Gastos bancarios'
 
-export const EXPENSE_CATEGORIES = [
+/**
+ * Planilla de seguridad social de los empleados. Es nómina: va dentro del
+ * sueldo fijo de Configuración (no resta otra vez, igual que "Sueldo"). Solo
+ * sale en las listas de la tienda que la paga (BRAND.showPayrollTaxCategory);
+ * en las demás sigue funcionando si llega en un gasto viejo o importado.
+ */
+export const PAYROLL_TAX_CATEGORY = 'Planilla (seguridad social)'
+
+const BASE_EXPENSE_CATEGORIES = [
   'Montado',
   'Relleno Cascos',
   'Devueltas de dinero',
@@ -43,3 +53,7 @@ export const EXPENSE_CATEGORIES = [
   'Retiro del dueño',
   'Otro',
 ] as const
+
+export const EXPENSE_CATEGORIES: readonly string[] = BRAND.showPayrollTaxCategory
+  ? BASE_EXPENSE_CATEGORIES.flatMap((c) => (c === 'Sueldo' ? [c, PAYROLL_TAX_CATEGORY] : [c]))
+  : BASE_EXPENSE_CATEGORIES

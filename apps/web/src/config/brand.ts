@@ -120,4 +120,11 @@ export const BRAND = {
    * se renueva cada 19 de marzo. null = la tienda no tiene dominio propio.
    */
   domainRenewal: { domain: 'yjbmotocom.com', monthDay: '03-19' } as { domain: string; monthDay: string } | null,
+
+  /**
+   * Muestra la categoría de gasto "Planilla (seguridad social)" en las listas
+   * (va dentro del sueldo fijo, como "Sueldo"). Solo YBMOTOCOM paga planilla
+   * (pedido del usuario, 2026-12-03); en YJBMOTOCOM queda en false.
+   */
+  showPayrollTaxCategory: false as boolean,
 } as const

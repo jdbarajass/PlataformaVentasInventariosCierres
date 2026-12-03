@@ -7,7 +7,8 @@ import {
   fixedMonthlyTotalCents,
   expenseCategoryNote,
 } from '@/lib/finance/expense-classes'
-import { EXPENSE_CATEGORIES } from '@/lib/expense-categories'
+import { EXPENSE_CATEGORIES, PAYROLL_TAX_CATEGORY } from '@/lib/expense-categories'
+import { BRAND } from '@/config/brand'
 
 const FIXED = { arriendo_cents: 100_000_00, sueldo_cents: 150_000_00, servicios_cents: 0, otros_gastos_cents: 5_000_00, dias_mes: 30 }
 
@@ -89,5 +90,19 @@ describe('expenseCategoryNote', () => {
     expect(expenseCategoryNote('Arriendo', FIXED)).toMatch(/Gastos Fijos/)
     expect(expenseCategoryNote('Arriendo')).toBeNull()
     expect(expenseCategoryNote('Otro', FIXED)).toBeNull()
+  })
+})
+
+describe('Planilla (seguridad social) — 2026-12-03', () => {
+  it('va dentro del sueldo fijo: si el sueldo está configurado no resta otra vez', () => {
+    expect(expenseClass(PAYROLL_TAX_CATEGORY)).toBe('operativo')
+    expect(isCoveredByFixed(PAYROLL_TAX_CATEGORY, FIXED)).toBe(true)
+    expect(countsInUtility(PAYROLL_TAX_CATEGORY, FIXED)).toBe(false)
+    expect(countsInUtility(PAYROLL_TAX_CATEGORY, { ...FIXED, sueldo_cents: 0 })).toBe(true)
+  })
+  it('sale en la lista, justo después de "Sueldo", solo si la tienda la usa', () => {
+    const i = EXPENSE_CATEGORIES.indexOf('Sueldo')
+    if (BRAND.showPayrollTaxCategory) expect(EXPENSE_CATEGORIES[i + 1]).toBe(PAYROLL_TAX_CATEGORY)
+    else expect(EXPENSE_CATEGORIES).not.toContain(PAYROLL_TAX_CATEGORY)
   })
 })

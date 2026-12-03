@@ -10,6 +10,7 @@ import {
   type ExpenseClass,
   type FixedMonthlyExpenses,
 } from './expense-classes'
+import { PAYROLL_TAX_CATEGORY } from '@/lib/expense-categories'
 
 export interface MonthExpense {
   id: string
@@ -57,7 +58,7 @@ export interface ExpensesMonth {
 
 const FIXED_DEF: { key: FixedItem['key']; label: string; field: keyof FixedMonthlyExpenses; categories: string[] }[] = [
   { key: 'arriendo', label: 'Arriendo', field: 'arriendo_cents', categories: ['Arriendo'] },
-  { key: 'sueldo', label: 'Sueldo', field: 'sueldo_cents', categories: ['Sueldo'] },
+  { key: 'sueldo', label: 'Sueldo', field: 'sueldo_cents', categories: ['Sueldo', PAYROLL_TAX_CATEGORY] },
   { key: 'servicios', label: 'Servicios (luz, agua, internet)', field: 'servicios_cents', categories: ['Luz', 'Servicios'] },
   { key: 'otros', label: 'Otros gastos fijos', field: 'otros_gastos_cents', categories: [] },
 ]
