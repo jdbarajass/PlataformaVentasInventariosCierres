@@ -3687,3 +3687,15 @@ Commit `f491b51` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
 - Datos a revisar (YJBMOTOCOM): "Casco montado Tech" como Gasto operativo (doble conteo) y 14 ítems sin costo en
   septiembre y octubre (ver `docs/PENDIENTES.md`).
 - Pruebas: YBMOTOCOM 390/390, YJBMOTOCOM 387/387; `tsc`, lint y `next build` OK en las dos.
+
+## 127. Historial Mensual: utilidad a la fecha y fijo restado por día; corrección de costos (2026-12-03)
+
+Commit `9ec7f29` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass).
+- Mes en curso: además de "Utilidad real del mes" (resta el fijo del mes completo desde el día 1) sale "Utilidad a
+  la fecha (N días)", que resta solo el fijo de los días corridos (tope: el fijo del mes). Es la suma de la utilidad
+  de cada día menos lo pagado desde Finanzas. Cada fila dice "Ya restado: $X fijo del día (+ $Y gastos)".
+  Probado en YBMOTOCOM: diciembre $465.853 a la fecha (3 días) = suma de los días − $9.869 de Finanzas.
+- Datos YJBMOTOCOM: gasto "Casco montado Tech" a "Montado" (por la app). Para el costo de las ventas viejas no sirve
+  editar la venta (recalcula costo de toda la venta y vuelve a mover inventario y cuentas), así que va
+  `scripts/corregir-costos-ventas-2026-12-03.sql` (solo `order_items.cost_cents`/`is_mounted` de 15 líneas por id,
+  con condición del valor actual; sin disparadores en `order_items`). Lo corre el usuario.

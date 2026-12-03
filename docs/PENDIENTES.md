@@ -37,10 +37,10 @@ tampoco se marcaron "Montado". Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` secci
 - [ ] Al vender un montado, marcarlo "Montado" (el moño y el visor scorpion del 02/12 no se marcaron).
 - [x] Decidido el 2026-12-03 (sección 125): lo pagado desde Finanzas es costo del mes. Historial Mensual muestra por
   día lo mismo que Ventas del Día y lo de Finanzas resta solo en el total del mes. Subido y verificado en vivo.
-- [ ] YJBMOTOCOM: "Casco montado Tech" ($86.000, 28/11) está como "Gasto operativo", pero la venta del CASCO TECH
-  ($120.000) ya lleva costo $90.000: se cuenta dos veces. Pasarlo a "Montado" (y marcar la venta como montado).
-- [ ] YJBMOTOCOM: 14 ítems vendidos sin costo en septiembre (4) y octubre (10) (BASE TCOM, CASCO X ONE ABATIBLE,
-  CASCO SPARTAN FENIX $380.000, pijamas…): esa utilidad está inflada. Ponerles el costo si se quiere exacta.
+- [x] YJBMOTOCOM: gasto "Casco montado Tech" ($86.000, 28/11) pasado a "Montado" el 2026-12-03 (sin mover plata).
+- [ ] YJBMOTOCOM: **el usuario corre `scripts/corregir-costos-ventas-2026-12-03.sql`** en el SQL Editor de
+  `agwjqetdlgmqtnepaqzj`: pone costo = 70 % del precio a los 14 ítems vendidos sin costo (sep 4, oct 10; decisión del
+  usuario porque ya no se sabe el costo real) y al CASCO TECH costo $86.000 + marca de montado. Luego verificar.
 - Menor, viene de antes: el número de factura usa la fecha UTC (venta del 02/12 7:30 p. m. → `YBM-20261203-…`).
 
 ## Ventas del Día / Calculadora / Registrar Venta sin gastos fijos ni comisiones (2026-12-03) — corregido en las dos y SUBIDO
