@@ -3582,3 +3582,39 @@ corrida en las dos). Commit `d5194cb` de YBMOTOCOM, traído con `git cherry-pick
   división por cero, canceladas fuera (solo `paid`), envío online en propio.
 - Falta probar en vivo con el admin (el cruce contra la base real no se autorizó en la sesión): Finanzas → Mes de
   diciembre, propio + montado = Ventas netas y montado = Rendimiento Vendedores con el filtro "Montados".
+
+## 122. Ventas del Día, Calculadora y Registrar Venta piden la configuración con la sesión (2026-12-03)
+
+Encontrado al revisar por qué en YBMOTOCOM Historial Mensual daba el 02/12 "Negativo" y Ventas del Día positivo.
+`/api/settings` es pública (el checkout de invitado la usa), pero solo devuelve `fixed_monthly_expenses`,
+`pos_commission_rates` y `sistecredito_margin_pct` a quien manda la sesión. Tres pantallas la llamaban **sin**
+`Authorization` desde antes de separar las tiendas:
+- Ventas del Día: "Utilidad real del día" sin el gasto fijo diario (salía "gasto fijo diario ($ 0)"). YJBMOTOCOM
+  02/12: ahora resta $183.333 y da −$31.015 (antes +$152.318).
+- Calculadora: sin la comisión del medio de pago. Registrar Venta: solo la vista previa (la comisión guardada la
+  calcula el servidor).
+- Configuración y Contacto también la llaman sin sesión, pero solo usan datos públicos: no se tocaron.
+- Commit `9167a4b` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass). La prueba de la Calculadora
+  simulaba un usuario sin sesión que recibía las comisiones; ahora simula la sesión y verifica el encabezado.
+- Pruebas: YJBMOTOCOM 381/381, YBMOTOCOM 384/384; `tsc`, lint (solo el aviso viejo de `productos/page.tsx`) y
+  `next build` OK en las dos.
+- **Probado en vivo el 2026-12-03** en las dos tiendas: build de producción en el PC, base real de cada una, con su
+  admin, solo lectura. Finanzas → Mes (sección 121): propio + montado = ventas netas en las dos (YJBMOTOCOM
+  $1.085.000, YBMOTOCOM $2.747.000; ninguna tiene montados en diciembre); celular sin desplazamiento lateral.
+- Ventas del Día sigue sin restar los gastos anotados solo en Finanzas (00076) y Historial Mensual sí. YJBMOTOCOM
+  02/12: Historial −$63.331 = Ventas del Día −$31.015 − "MOÑO MONTADO" $25.000 − 4x1000 $7.316.
+
+**Hallazgos abiertos (decisión del usuario, no se cambió nada):**
+  - **Costo de montados contado dos veces.** La categoría de gasto "Montado" resta utilidad, pero el costo de ese
+    producto ya va en la venta. YBMOTOCOM 02/12: "visor scorpion color" vendido con costo $70.000 + gasto "VISOR
+    SCORPION" (Montado) $70.000. YJBMOTOCOM 02/12: "MOÑO" vendido con costo $25.000 + dos gastos Montado de $25.000
+    ("MOÑO MONTADO" en Finanzas, efectivo, y "moño" en Ventas del Día, sin cuenta): tres veces. Propuesta: que el gasto
+    "Montado" saque la plata de la caja pero no reste utilidad (como Inversión), o registrar esos pagos por Préstamos.
+    Cambiarlo mueve la utilidad de meses pasados de las dos tiendas.
+  - Esas ventas tampoco se marcaron "Montado", así que en Finanzas → Mes salen como propio (diciembre: 0 montados en
+    las dos tiendas).
+  - Ventas del Día no resta los gastos anotados solo en Finanzas (00076), Historial Mensual sí: el mismo día puede dar
+    distinto (YBMOTOCOM 02/12: "Pago planilla noviembre" $860.200 + 4x1000 $3.441). ¿Que la utilidad del admin en
+    Ventas del Día los incluya?
+  - El número de factura toma la fecha en UTC: una venta del 02/12 a las 7:30 p. m. quedó `YBM-20261203-…` (sale bien
+    en el día 02/12; solo el número). Viene de antes.

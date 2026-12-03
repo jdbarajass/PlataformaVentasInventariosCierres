@@ -11,14 +11,32 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Finanzas → Mes: producto propio y montado (2026-12-03) — hecho en las dos tiendas, commits locales, falta el push
+## Gasto "Montado" cuenta el costo dos veces (2026-12-03) — las dos tiendas, DECIDIR
+
+La categoría de gasto "Montado" resta utilidad, pero el costo del producto ya va en la venta. Casos del 02/12:
+YBMOTOCOM "visor scorpion color" (venta con costo $70.000 + gasto Montado $70.000); YJBMOTOCOM "MOÑO" (venta con costo
+$25.000 + **dos** gastos Montado de $25.000, uno en Finanzas y otro en Ventas del Día: borrar uno). Esas ventas
+tampoco se marcaron "Montado". Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 122.
+- [ ] Decidir: que el gasto "Montado" saque la plata pero no reste utilidad (como Inversión), o pagar los montados
+  por Préstamos. Cambia la utilidad de meses pasados.
+- [ ] Decidir: ¿la utilidad real del admin en Ventas del Día debe restar también los gastos anotados solo en Finanzas
+  (como Historial Mensual)?
+- Menor, viene de antes: el número de factura usa la fecha UTC (venta del 02/12 7:30 p. m. → `YBM-20261203-…`).
+
+## Ventas del Día / Calculadora / Registrar Venta sin gastos fijos ni comisiones (2026-12-03) — corregido en las dos, falta el push
+
+`/api/settings` se llamaba sin la sesión y ocultaba gastos fijos y comisiones. Sección 122. YBMOTOCOM `9167a4b`,
+YJBMOTOCOM `e0a947c`. Probado en vivo en las dos.
+- [ ] Push de los dos repos (lo hace el usuario).
+
+## Finanzas → Mes: producto propio y montado (2026-12-03) — hecho y probado en vivo en las dos, falta el push
 
 Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 121. Sin migración. Commits: YBMOTOCOM `d5194cb`, YJBMOTOCOM
 el cherry-pick con autor jdbarajass. Pruebas, `tsc`, lint y `next build` OK en las dos.
 - [ ] Push de los dos repos (lo hace el usuario).
-- [ ] Probar en vivo con el admin en cada tienda: Finanzas → Mes de diciembre, propio + montado = Ventas netas, y el
-  montado igual a Rendimiento Vendedores con el filtro "Montados"; en celular, la tarjeta sin desplazamiento lateral;
-  el Excel del Mes trae la hoja "Propio y montado".
+- [x] Probado en vivo el 2026-12-03 en las dos (build de producción local, base real, admin): propio + montado =
+  ventas netas; celular sin desplazamiento lateral. Diciembre no tiene montados en ninguna: ese camino queda cubierto
+  por las pruebas automáticas.
 
 ## Radiografía del negocio — métricas en Reportes (2026-12-02) — las 3 fases hechas y SUBIDAS
 
