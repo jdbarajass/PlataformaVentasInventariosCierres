@@ -3673,3 +3673,17 @@ Commit `9d462c5` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
   $860.200) y "Pago planilla noviembre" recategorizado de "Gasto operativo" a "Sueldo" (sin mover plata). Detalle en
   su `docs/ESTADO_YBMOTOCOM.md`.
 - Pruebas: YBMOTOCOM 388/388, YJBMOTOCOM 385/385; `tsc`, lint y `next build` OK en las dos.
+
+## 126. Categoría "Planilla (seguridad social)" y validación completa (2026-12-03)
+
+Commit `f491b51` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass; conflicto en `brand.ts`).
+- `PAYROLL_TAX_CATEGORY` en `lib/expense-categories.ts`: va dentro del sueldo fijo (`expense-classes.ts`,
+  `expenses-month.ts`, `income-statement.ts`). Sale en las listas solo si `BRAND.showPayrollTaxCategory`:
+  **true en YBMOTOCOM, false en YJBMOTOCOM** (solo YBMOTOCOM paga planilla).
+- YBMOTOCOM: sueldo fijo corregido a $6.024.200 (quincenas × 2 + planilla; el vale de Marylin era adelanto).
+- Validación en vivo (tiendas publicadas, admin): YBMOTOCOM 88 cruces OK (nov–dic), YJBMOTOCOM 232 OK (sep–dic):
+  ventas, costo y utilidad de Finanzas → Mes = base = Historial Mensual; cada día de Historial = cálculo y = Ventas del
+  Día en días de muestra; montado de Finanzas = base. 52 páginas por tienda (panel y tienda) sin errores.
+- Datos a revisar (YJBMOTOCOM): "Casco montado Tech" como Gasto operativo (doble conteo) y 14 ítems sin costo en
+  septiembre y octubre (ver `docs/PENDIENTES.md`).
+- Pruebas: YBMOTOCOM 390/390, YJBMOTOCOM 387/387; `tsc`, lint y `next build` OK en las dos.

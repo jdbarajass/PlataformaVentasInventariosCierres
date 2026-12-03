@@ -21,7 +21,7 @@ Por la app publicada, con el admin de cada tienda. Detalle en `docs/UNIFICACION_
 - [x] Push de los dos repos (2026-12-03).
 - [x] Corregido en las dos (YBMOTOCOM `83fc194`): error React #418 de la portada. Vercel la regenera con la ruta
   "/index" y el menú no marcaba "Inicio" en el servidor.
-- [ ] Push de ese arreglo y comprobar en vivo que la consola de la portada queda limpia.
+- [x] Push y verificado en vivo (2026-12-03): portada sin errores en las dos.
 
 ## Gasto "Montado" cuenta el costo dos veces (2026-12-03) — CORREGIDO en las dos (sección 123) y SUBIDO
 
@@ -36,7 +36,11 @@ tampoco se marcaron "Montado". Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` secci
   "MOÑO MONTADO" en Efectivo. Montado de diciembre en YJBMOTOCOM: $28.000.
 - [ ] Al vender un montado, marcarlo "Montado" (el moño y el visor scorpion del 02/12 no se marcaron).
 - [x] Decidido el 2026-12-03 (sección 125): lo pagado desde Finanzas es costo del mes. Historial Mensual muestra por
-  día lo mismo que Ventas del Día y lo de Finanzas resta solo en el total del mes. Hecho en las dos; falta el push.
+  día lo mismo que Ventas del Día y lo de Finanzas resta solo en el total del mes. Subido y verificado en vivo.
+- [ ] YJBMOTOCOM: "Casco montado Tech" ($86.000, 28/11) está como "Gasto operativo", pero la venta del CASCO TECH
+  ($120.000) ya lleva costo $90.000: se cuenta dos veces. Pasarlo a "Montado" (y marcar la venta como montado).
+- [ ] YJBMOTOCOM: 14 ítems vendidos sin costo en septiembre (4) y octubre (10) (BASE TCOM, CASCO X ONE ABATIBLE,
+  CASCO SPARTAN FENIX $380.000, pijamas…): esa utilidad está inflada. Ponerles el costo si se quiere exacta.
 - Menor, viene de antes: el número de factura usa la fecha UTC (venta del 02/12 7:30 p. m. → `YBM-20261203-…`).
 
 ## Ventas del Día / Calculadora / Registrar Venta sin gastos fijos ni comisiones (2026-12-03) — corregido en las dos y SUBIDO
