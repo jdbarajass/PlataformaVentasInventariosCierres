@@ -26,12 +26,13 @@ describe('buildExpensesMonth', () => {
     const byId = Object.fromEntries(m.rows.map((r) => [r.id, r]))
     expect(byId.arr).toMatchObject({ counted: false, coveredByFixed: true, account_name: 'QR' })
     expect(byId.ret).toMatchObject({ cls: 'retiro', counted: false, coveredByFixed: false })
-    expect(byId.mont).toMatchObject({ counted: true, account_name: null })
+    // Pago de montado (2026-12-03): sale de la cuenta pero no resta, el costo ya va en la venta.
+    expect(byId.mont).toMatchObject({ cls: 'montado', counted: false, account_name: null })
     expect(byId.viejo).toMatchObject({ cls: 'operativo', account_name: 'Cuenta borrada' })
   })
 
   it('totales del mes', () => {
-    expect(m.totals).toEqual({ out: P(2_155_000), counted: P(25_000), notCounted: P(2_130_000), count: 6 })
+    expect(m.totals).toEqual({ out: P(2_155_000), counted: P(5_000), notCounted: P(2_150_000), count: 6 })
     expect(m.byCategory[0]).toMatchObject({ category: 'Arriendo', cents: P(1_000_000) })
     expect(m.byAccount.find((a) => a.account === 'Sin cuenta')!.cents).toBe(P(20_000))
   })
@@ -53,7 +54,8 @@ describe('filterExpenseRows', () => {
     expect(filterExpenseRows(m.rows, { ...base, search: 'casco' }).map((r) => r.id)).toEqual(['mont'])
     expect(filterExpenseRows(m.rows, { ...base, account: 'qr' }).map((r) => r.id)).toEqual(['arr'])
     expect(filterExpenseRows(m.rows, { ...base, account: '__none__' }).map((r) => r.id)).toEqual(['mont'])
-    expect(filterExpenseRows(m.rows, { ...base, cls: 'resta' }).map((r) => r.id)).toEqual(['mont', 'viejo'])
+    expect(filterExpenseRows(m.rows, { ...base, cls: 'resta' }).map((r) => r.id)).toEqual(['viejo'])
+    expect(filterExpenseRows(m.rows, { ...base, cls: 'montado' }).map((r) => r.id)).toEqual(['mont'])
     expect(filterExpenseRows(m.rows, { ...base, cls: 'retiro' }).map((r) => r.id)).toEqual(['ret'])
     expect(filterExpenseRows(m.rows, { ...base, from: '2026-10-15', to: '2026-10-20' }).map((r) => r.id)).toEqual(['sue1', 'ret'])
   })

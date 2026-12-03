@@ -13,7 +13,7 @@ const FIXED = { arriendo_cents: 100_000_00, sueldo_cents: 150_000_00, servicios_
 
 describe('expenseClass', () => {
   it('las categorías originales y desconocidas son operativo', () => {
-    for (const c of ['Montado', 'Relleno Cascos', 'Devueltas de dinero', 'Sueldo', 'Arriendo', 'Luz', 'Otro', 'texto viejo', '', null]) {
+    for (const c of ['Relleno Cascos', 'Devueltas de dinero', 'Sueldo', 'Arriendo', 'Luz', 'Otro', 'texto viejo', '', null]) {
       expect(expenseClass(c as any)).toBe('operativo')
     }
   })
@@ -21,6 +21,12 @@ describe('expenseClass', () => {
     expect(expenseClass('Gastos bancarios')).toBe('financiero')
     expect(expenseClass('Inversión')).toBe('inversion')
     expect(expenseClass('Retiro del dueño')).toBe('retiro')
+  })
+  it('"Montado" es pago de montado y no resta utilidad: el costo ya va en la venta (2026-12-03)', () => {
+    expect(expenseClass('Montado')).toBe('montado')
+    expect(expenseClass(' Montado ')).toBe('montado')
+    expect(countsInUtility('Montado', FIXED)).toBe(false)
+    expect(countsInUtility('Montado', null)).toBe(false)
   })
   it('"4X1000 impuestos (Gastos Bancarios)" es financiero y el nombre viejo también (00064)', () => {
     expect(expenseClass('4X1000 impuestos (Gastos Bancarios)')).toBe('financiero')
@@ -68,6 +74,7 @@ describe('utilityExpenseCents', () => {
       { amount_cents: 50_000_00, category: 'Retiro del dueño' },
       { amount_cents: 30_000_00, category: 'Inversión' },
       { amount_cents: 4_000_00, category: 'Luz' },
+      { amount_cents: 70_000_00, category: 'Montado' },
     ]
     expect(utilityExpenseCents(expenses, FIXED)).toBe(1_000_00 + 2_000_00 + 4_000_00)
     expect(utilityExpenseCents([], FIXED)).toBe(0)
@@ -78,6 +85,7 @@ describe('expenseCategoryNote', () => {
   it('avisa en retiro, inversión y gasto fijo cubierto', () => {
     expect(expenseCategoryNote('Retiro del dueño')).toMatch(/no baja la utilidad/)
     expect(expenseCategoryNote('Inversión')).toMatch(/no baja la utilidad/)
+    expect(expenseCategoryNote('Montado')).toMatch(/costo ya va en la venta/)
     expect(expenseCategoryNote('Arriendo', FIXED)).toMatch(/Gastos Fijos/)
     expect(expenseCategoryNote('Arriendo')).toBeNull()
     expect(expenseCategoryNote('Otro', FIXED)).toBeNull()

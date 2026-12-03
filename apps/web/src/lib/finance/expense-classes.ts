@@ -12,7 +12,13 @@
 
 import { GMF_CATEGORY, LEGACY_GMF_CATEGORY } from '@/lib/expense-categories'
 
-export type ExpenseClass = 'operativo' | 'financiero' | 'inversion' | 'retiro'
+// 'montado' (decisión del usuario, 2026-12-03): lo que se le paga a la otra
+// tienda por un producto montado. La plata sale de la cuenta, pero NO resta
+// utilidad: el costo de ese producto ya se escribe en la venta (Registrar
+// Venta exige costo a todo ítem fuera de catálogo desde el 2026-11-05). Antes
+// restaba y el costo quedaba contado dos veces; revisado en YJBMOTOCOM: los 12
+// gastos "Montado" de octubre y noviembre tenían su venta con el costo puesto.
+export type ExpenseClass = 'operativo' | 'financiero' | 'inversion' | 'retiro' | 'montado'
 
 export interface FixedMonthlyExpenses {
   arriendo_cents: number
@@ -27,6 +33,7 @@ const CATEGORY_CLASS: Record<string, ExpenseClass> = {
   [LEGACY_GMF_CATEGORY]: 'financiero',
   'Inversión': 'inversion',
   'Retiro del dueño': 'retiro',
+  'Montado': 'montado',
 }
 
 export const EXPENSE_CLASS_LABEL: Record<ExpenseClass, string> = {
@@ -34,6 +41,7 @@ export const EXPENSE_CLASS_LABEL: Record<ExpenseClass, string> = {
   financiero: 'Gasto financiero',
   inversion: 'Inversión',
   retiro: 'Retiro del dueño',
+  montado: 'Pago de montado',
 }
 
 /** Clase de una categoría. Las desconocidas (texto viejo o importado) cuentan como operativo. */
@@ -64,7 +72,7 @@ export function isCoveredByFixed(category: string | null | undefined, fixed: Fix
 /** true si el gasto resta de la utilidad. */
 export function countsInUtility(category: string | null | undefined, fixed: FixedMonthlyExpenses | null | undefined): boolean {
   const cls = expenseClass(category)
-  if (cls === 'inversion' || cls === 'retiro') return false
+  if (cls === 'inversion' || cls === 'retiro' || cls === 'montado') return false
   return !isCoveredByFixed(category, fixed)
 }
 
@@ -90,6 +98,7 @@ export function expenseCategoryNote(category: string | null | undefined, fixed?:
   const cls = expenseClass(category)
   if (cls === 'retiro') return 'Retiro del dueño: sale de la cuenta, pero no es gasto del negocio (no baja la utilidad).'
   if (cls === 'inversion') return 'Inversión: sale de la cuenta, pero no baja la utilidad del mes (se usa por años).'
+  if (cls === 'montado') return 'Pago de montado: sale de la cuenta, pero no baja la utilidad, porque el costo ya va en la venta. Al vender, escribe ese costo y marca «Montado».'
   if (fixed !== undefined && isCoveredByFixed(category, fixed)) {
     return 'Ya está en Gastos Fijos: sale de la cuenta, pero la utilidad usa el valor fijo y no lo resta otra vez.'
   }

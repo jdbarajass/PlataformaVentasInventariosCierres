@@ -46,7 +46,7 @@ const STATUS: Record<FixedStatus, { label: string; cls: string }> = {
 }
 const NO_FILTERS: ExpenseFilters = { search: '', account: '', category: '', cls: '', from: '', to: '' }
 const fmtDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
-const reason = (r: ExpenseRow) => (r.cls === 'retiro' ? 'No resta: retiro del dueño' : r.cls === 'inversion' ? 'No resta: inversión' : r.coveredByFixed ? 'No resta: ya está en gastos fijos' : 'Resta utilidad')
+const reason = (r: ExpenseRow) => (r.cls === 'retiro' ? 'No resta: retiro del dueño' : r.cls === 'inversion' ? 'No resta: inversión' : r.cls === 'montado' ? 'No resta: el costo ya va en la venta' : r.coveredByFixed ? 'No resta: ya está en gastos fijos' : 'Resta utilidad')
 
 interface FormState { id: string | null; date: string; description: string; category: string; amount: string; account_id: string; notes: string; apply_gmf: boolean }
 
@@ -247,7 +247,7 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
         <div className="rounded-xl border bg-card p-3 sm:p-4">
           <p className="text-sm text-muted-foreground">No restan utilidad</p>
           <p className="text-lg font-bold sm:text-2xl">{formatPrice(data.totals.notCounted)}</p>
-          <p className="text-xs text-muted-foreground">Retiros, inversiones y lo ya contado en fijos</p>
+          <p className="text-xs text-muted-foreground">Retiros, inversiones, montados y lo ya contado en fijos</p>
         </div>
         <div className="col-span-2 rounded-xl border bg-card p-3 sm:p-4 lg:col-span-1">
           <p className="text-sm text-muted-foreground">Por cuenta</p>
@@ -312,6 +312,7 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
             <option value="financiero">Gasto financiero</option>
             <option value="retiro">Retiro del dueño</option>
             <option value="inversion">Inversión</option>
+            <option value="montado">Pago de montado</option>
           </select>
           <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3">
             <Input type="date" value={filters.from} min={data.fromDate} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="Desde" title="Desde" className="min-w-0 rounded-lg touch:h-11" />

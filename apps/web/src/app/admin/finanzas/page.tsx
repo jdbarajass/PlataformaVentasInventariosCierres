@@ -151,6 +151,7 @@ export default function FinanzasPage() {
   const reasonNotCounted = (l: IncomeStatement['expenseLines'][number]) => {
     if (l.cls === 'retiro') return 'No: retiro del dueño'
     if (l.cls === 'inversion') return 'No: inversión'
+    if (l.cls === 'montado') return 'No: el costo ya va en la venta'
     if (l.coveredByFixed) return 'No: ya está en gastos fijos'
     return 'Sí'
   }

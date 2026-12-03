@@ -431,7 +431,7 @@ export default function HistorialMensualPage() {
             <tr class="strong"><td>Total gastos fijos</td><td class="r red">${formatPrice(totalGastosFijos)}</td></tr>
             <tr><td><i>Gastos operativos del mes</i></td><td class="r amber">${formatPrice(totalOperatingExpenses)}</td></tr>
             <tr class="total-row"><td>TOTAL EGRESOS DEL MES</td><td class="r">${formatPrice(totalEgresos)}</td></tr>
-            ${excludedExpenses > 0 ? `<tr><td class="muted"><i>Otras salidas que no restan utilidad (retiros del dueño, inversiones y pagos ya contados en gastos fijos)</i></td><td class="r muted">${formatPrice(excludedExpenses)}</td></tr>` : ''}
+            ${excludedExpenses > 0 ? `<tr><td class="muted"><i>Otras salidas que no restan utilidad (retiros del dueño, inversiones, pagos de montados y pagos ya contados en gastos fijos)</i></td><td class="r muted">${formatPrice(excludedExpenses)}</td></tr>` : ''}
           </tbody>
         </table>` : ''
 

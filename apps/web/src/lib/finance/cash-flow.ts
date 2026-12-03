@@ -52,6 +52,8 @@ const EXPENSE_CONCEPT: Record<ExpenseClass, FlowConcept> = {
   financiero: 'gastos',
   retiro: 'retiros',
   inversion: 'inversiones',
+  // Pagarle a la otra tienda un montado es pagar mercancía, como a un proveedor.
+  montado: 'proveedores',
 }
 
 export function movementConcept(m: Pick<CashMovement, 'type' | 'reference_type' | 'expense_category'>): FlowConcept {

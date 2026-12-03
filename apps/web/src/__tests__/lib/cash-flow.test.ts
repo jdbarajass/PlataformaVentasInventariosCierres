@@ -46,6 +46,8 @@ describe('buildCashFlow', () => {
     expect(movementConcept({ type: 'expense_reversal', reference_type: 'supplier_invoice' })).toBe('proveedores')
     expect(movementConcept({ type: 'expense_reversal', reference_type: 'operating_expense', expense_category: 'Inversión' })).toBe('inversiones')
     expect(movementConcept({ type: 'manual_adjustment', reference_type: null })).toBe('ajustes')
+    // Pagarle a la otra tienda un montado es pagar mercancía (2026-12-03).
+    expect(movementConcept({ type: 'expense_reversal', reference_type: 'operating_expense', expense_category: 'Montado' })).toBe('proveedores')
   })
 })
 

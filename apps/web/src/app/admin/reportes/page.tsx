@@ -459,7 +459,7 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent className="max-sm:p-3 max-sm:pt-0">
               <div className="text-lg font-bold sm:text-2xl">{formatPrice(profitTotals.netProfit)}</div>
-              <p className="text-xs text-muted-foreground">Ganancia neta − gastos del periodo (sin retiros, inversiones ni lo ya contado en fijos) y gasto fijo mensual completo ({formatPrice(profitTotals.expenses)})</p>
+              <p className="text-xs text-muted-foreground">Ganancia neta − gastos del periodo (sin retiros, inversiones, pagos de montados ni lo ya contado en fijos) y gasto fijo mensual completo ({formatPrice(profitTotals.expenses)})</p>
             </CardContent>
           </Card>
           <Card>

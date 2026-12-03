@@ -101,7 +101,7 @@ export function monthReport(d: MonthReportInput, brand: string): ReportDoc {
         x.category,
         EXPENSE_CLASS_LABEL[x.cls],
         x.amount_cents,
-        x.cls === 'retiro' ? 'No: retiro del dueño' : x.cls === 'inversion' ? 'No: inversión' : x.coveredByFixed ? 'No: ya está en gastos fijos' : 'Sí',
+        x.cls === 'retiro' ? 'No: retiro del dueño' : x.cls === 'inversion' ? 'No: inversión' : x.cls === 'montado' ? 'No: el costo ya va en la venta' : x.coveredByFixed ? 'No: ya está en gastos fijos' : 'Sí',
       ] as Cell[]),
     ],
   }
