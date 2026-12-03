@@ -691,6 +691,7 @@ export default function HistorialMensualPage() {
                   <div>
                     <p className="text-2xl font-bold text-green-500">{formatPrice(grossProfit)}</p>
                     <p className="text-sm text-muted-foreground">Ganancia neta</p>
+                    <p className="text-xs text-muted-foreground">Ganancia de la mercancía (ventas − costo). Aún no resta gastos ni sueldos.</p>
                     {profitDeltaPct !== null && (
                       <p className={`flex items-center text-xs ${profitDeltaPct >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         {profitDeltaPct >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
@@ -736,8 +737,14 @@ export default function HistorialMensualPage() {
                     Incluye {formatPrice(financeOnlyExpenses)} pagados desde Finanzas (no se cargan a un día)
                   </p>
                 )}
-                {esMesEnCurso && (
+                {esMesEnCurso ? (
                   <p className="text-xs text-muted-foreground">Resta el gasto fijo del mes completo ({formatPrice(fixedMonthlyTotal)})</p>
+                ) : (
+                  <p className="text-xs font-medium text-foreground">
+                    {utilidadReal >= 0
+                      ? 'Lo que dejó libre el mes: lo que se puede gastar sin afectar el local'
+                      : 'El mes no dejó nada libre para gastar: no alcanzó a cubrir los gastos'}
+                  </p>
                 )}
               </div>
               {esMesEnCurso && (
@@ -749,8 +756,13 @@ export default function HistorialMensualPage() {
                   <p className={`text-lg font-bold sm:text-xl ${utilidadALaFecha >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                     {formatPrice(Math.round(utilidadALaFecha / 100) * 100)}
                   </p>
+                  <p className="text-xs font-medium text-foreground">
+                    {utilidadALaFecha >= 0
+                      ? 'Lo que se puede gastar hoy sin afectar el local'
+                      : 'Hoy no hay nada libre para gastar: todavía no se cubren los gastos'}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    Resta solo el gasto fijo de los días corridos ({formatPrice(Math.round(fijoALaFecha / 100) * 100)})
+                    Ya resta gastos, lo pagado desde Finanzas y el gasto fijo de los días corridos ({formatPrice(Math.round(fijoALaFecha / 100) * 100)})
                   </p>
                 </div>
               )}
