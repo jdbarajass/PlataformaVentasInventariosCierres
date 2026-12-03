@@ -11,14 +11,18 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Gasto "Montado" cuenta el costo dos veces (2026-12-03) — las dos tiendas, DECIDIR
+## Gasto "Montado" cuenta el costo dos veces (2026-12-03) — CORREGIDO en las dos (sección 123), falta el push
 
 La categoría de gasto "Montado" resta utilidad, pero el costo del producto ya va en la venta. Casos del 02/12:
 YBMOTOCOM "visor scorpion color" (venta con costo $70.000 + gasto Montado $70.000); YJBMOTOCOM "MOÑO" (venta con costo
 $25.000 + **dos** gastos Montado de $25.000, uno en Finanzas y otro en Ventas del Día: borrar uno). Esas ventas
 tampoco se marcaron "Montado". Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 122.
-- [ ] Decidir: que el gasto "Montado" saque la plata pero no reste utilidad (como Inversión), o pagar los montados
-  por Préstamos. Cambia la utilidad de meses pasados.
+- [x] Decidido y hecho el 2026-12-03: el gasto "Montado" saca la plata pero no resta utilidad ("Pago de montado").
+  Probado en vivo en las dos. Sube la utilidad de octubre a diciembre en YJBMOTOCOM (sección 123).
+- [ ] Push de los dos repos.
+- [ ] El usuario borra uno de los dos gastos del moño del 02/12 en YJBMOTOCOM (sugerido: "moño", Sin cuenta, que no
+  mueve ninguna cuenta; "MOÑO MONTADO" en Efectivo es el que descontó la caja).
+- [ ] Al vender un montado, marcarlo "Montado" (el moño y el visor scorpion del 02/12 no se marcaron).
 - [ ] Decidir: ¿la utilidad real del admin en Ventas del Día debe restar también los gastos anotados solo en Finanzas
   (como Historial Mensual)?
 - Menor, viene de antes: el número de factura usa la fecha UTC (venta del 02/12 7:30 p. m. → `YBM-20261203-…`).

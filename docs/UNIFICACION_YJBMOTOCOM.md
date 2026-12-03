@@ -3618,3 +3618,19 @@ Encontrado al revisar por qué en YBMOTOCOM Historial Mensual daba el 02/12 "Neg
     Ventas del Día los incluya?
   - El número de factura toma la fecha en UTC: una venta del 02/12 a las 7:30 p. m. quedó `YBM-20261203-…` (sale bien
     en el día 02/12; solo el número). Viene de antes.
+
+## 123. El gasto "Montado" ya no resta utilidad (2026-12-03)
+
+Commit `6599e10` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass).
+- Decisión del usuario (2026-12-03): el gasto **"Montado"** (lo que se le paga a la otra tienda) ya no resta
+  utilidad, porque el costo del producto ya va en la venta. Nueva clase "Pago de montado" en
+  `lib/finance/expense-classes.ts`: la plata sigue saliendo de su cuenta (caja, Cierres y saldos igual), pero no resta
+  en Ventas del Día, Historial Mensual, Reportes ni Finanzas; en Flujo de caja cuenta como pago a proveedores. Filtro
+  "Pago de montado" en Finanzas → Gastos y aviso al escoger la categoría.
+- Revisado antes de cambiarlo (YJBMOTOCOM, por la app con el admin): la categoría existe desde octubre y los 12 gastos
+  "Montado" de octubre y noviembre tienen su venta con el costo puesto (guantes Alpinestar $180.000, parrilla Boxer
+  $90.000, visor 610 $60.000…); ninguno en $0, así que se aplica a toda la historia sin fecha de corte.
+- Utilidad neta que cambia (probado en vivo con el build de producción): YJBMOTOCOM octubre $558.629 → $952.329,
+  noviembre −$711.266 → −$272.266, diciembre −$5.234.048 → −$5.181.048; YBMOTOCOM diciembre −$5.757.997 → −$5.687.997
+  (su único gasto Montado: VISOR SCORPION $70.000). YJBMOTOCOM 02/12 en Ventas del Día: −$31.015 → −$6.015.
+- Pruebas: YBMOTOCOM 386/386, YJBMOTOCOM 382/382; `tsc`, lint y `next build` OK en las dos.
