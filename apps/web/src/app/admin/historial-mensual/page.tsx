@@ -62,6 +62,10 @@ export default function HistorialMensualPage() {
   // Salidas registradas que NO restan utilidad (retiros, inversiones y pagos
   // ya contados en gastos fijos). Solo informativo en el PDF.
   const [excludedExpenses, setExcludedExpenses] = useState(0)
+  // Gastos anotados solo en Finanzas (visible_in_daily_sales = false: nómina,
+  // planilla, 4x1000…). Restan en la utilidad del MES, pero no se cargan al
+  // día en que se pagaron: son costos del mes, no de la operación de un día.
+  const [financeOnlyExpenses, setFinanceOnlyExpenses] = useState(0)
   const [fixedMonthlyTotal, setFixedMonthlyTotal] = useState(0)
   // Desglose de gastos fijos (Arriendo/Sueldo/Servicios/Otros) — igual que
   // Configuración > Comisiones y Gastos Fijos, necesario para la sección
@@ -114,18 +118,22 @@ export default function HistorialMensualPage() {
         const to = `${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}-01`
         const { data: expensesData } = await supabase
           .from('operating_expenses')
-          .select('amount_cents, date, category')
+          .select('amount_cents, date, category, visible_in_daily_sales')
           .gte('date', from)
           .lt('date', to)
-        const expensesRows = (expensesData as { amount_cents: number; date: string; category: string }[]) || []
+        const expensesRows = (expensesData as { amount_cents: number; date: string; category: string; visible_in_daily_sales: boolean | null }[]) || []
         // Solo lo que resta de la utilidad (sin retiros del dueño, inversiones
         // ni lo ya contado en gastos fijos — lib/finance/expense-classes.ts,
         // docs/PLAN_CONTROL_FINANCIERO.md Fase 1). Lo excluido se muestra aparte.
         const counted = expensesRows.filter((e) => countsInUtility(e.category, fixed))
         setTotalOperatingExpenses(utilityExpenseCents(expensesRows, fixed))
         setExcludedExpenses(expensesRows.reduce((sum, e) => sum + e.amount_cents, 0) - utilityExpenseCents(expensesRows, fixed))
+        // Por día solo los gastos de Ventas del Día (misma regla que esa
+        // pantalla); los de Finanzas van en el total del mes.
+        const isFinanceOnly = (e: { visible_in_daily_sales: boolean | null }) => e.visible_in_daily_sales === false
+        setFinanceOnlyExpenses(counted.filter(isFinanceOnly).reduce((sum, e) => sum + e.amount_cents, 0))
         setExpensesByDay(
-          counted.reduce<Record<string, number>>((acc, e) => {
+          counted.filter((e) => !isFinanceOnly(e)).reduce<Record<string, number>>((acc, e) => {
             acc[e.date] = (acc[e.date] || 0) + e.amount_cents
             return acc
           }, {})
@@ -183,7 +191,8 @@ export default function HistorialMensualPage() {
 
   // Utilidad Real POR DÍA (distinta de la del mes): el gasto fijo mensual se
   // prorratea (÷ días del mes) y se le suma el gasto operativo puntual de
-  // ESE día — misma fórmula que Ventas del Día y que calcular_resumen_diario
+  // ESE día anotado en Ventas del Día (los pagados desde Finanzas solo restan
+  // en el total del mes) — misma fórmula y mismo resultado que Ventas del Día y que calcular_resumen_diario
   // del software local (ver docs/UNIFICACION_YJBMOTOCOM.md sección 13.2).
   // Los días que solo tuvieron gastos (sin ventas) también cuentan, igual
   // que el local (todas_fechas = ventas ∪ gastos_por_dia.keys()).
@@ -429,7 +438,8 @@ export default function HistorialMensualPage() {
             <tr><td>Servicios públicos</td><td class="r">${formatPrice(fixedBreakdown.servicios)}</td></tr>
             <tr><td>Otros gastos fijos</td><td class="r">${formatPrice(fixedBreakdown.otros)}</td></tr>
             <tr class="strong"><td>Total gastos fijos</td><td class="r red">${formatPrice(totalGastosFijos)}</td></tr>
-            <tr><td><i>Gastos operativos del mes</i></td><td class="r amber">${formatPrice(totalOperatingExpenses)}</td></tr>
+            <tr><td><i>Gastos del día (anotados en Ventas del Día)</i></td><td class="r amber">${formatPrice(totalOperatingExpenses - financeOnlyExpenses)}</td></tr>
+            ${financeOnlyExpenses > 0 ? `<tr><td><i>Gastos pagados desde Finanzas (del mes, no se cargan a un día)</i></td><td class="r amber">${formatPrice(financeOnlyExpenses)}</td></tr>` : ''}
             <tr class="total-row"><td>TOTAL EGRESOS DEL MES</td><td class="r">${formatPrice(totalEgresos)}</td></tr>
             ${excludedExpenses > 0 ? `<tr><td class="muted"><i>Otras salidas que no restan utilidad (retiros del dueño, inversiones, pagos de montados y pagos ya contados en gastos fijos)</i></td><td class="r muted">${formatPrice(excludedExpenses)}</td></tr>` : ''}
           </tbody>
@@ -713,6 +723,11 @@ export default function HistorialMensualPage() {
                   <p className="text-sm text-muted-foreground">Utilidad real del mes</p>
                 </div>
                 <p className={`text-lg font-bold sm:text-xl ${utilidadReal >= 0 ? 'text-green-500' : 'text-red-500'}`}>{formatPrice(utilidadReal)}</p>
+                {financeOnlyExpenses > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Incluye {formatPrice(financeOnlyExpenses)} pagados desde Finanzas (no se cargan a un día)
+                  </p>
+                )}
               </div>
               <div className="rounded-xl border bg-card p-3 sm:p-4">
                 <p className="text-sm text-muted-foreground">Días positivos / negativos</p>
@@ -732,6 +747,12 @@ export default function HistorialMensualPage() {
                 <h2 className="text-lg font-semibold">Ventas por día</h2>
                 <p className="text-xs text-muted-foreground">Haz clic en un día para ver el detalle</p>
               </div>
+              {canViewProfit && financeOnlyExpenses > 0 && (
+                <p className="mb-3 text-xs text-muted-foreground">
+                  La utilidad de cada día es la misma de Ventas del Día. Los {formatPrice(financeOnlyExpenses)} pagados desde
+                  Finanzas restan solo en la utilidad del mes.
+                </p>
+              )}
               {dailyArrayDesc.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No hay ventas este mes.</p>
               ) : (
