@@ -3634,3 +3634,21 @@ Commit `6599e10` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
   noviembre −$711.266 → −$272.266, diciembre −$5.234.048 → −$5.181.048; YBMOTOCOM diciembre −$5.757.997 → −$5.687.997
   (su único gasto Montado: VISOR SCORPION $70.000). YJBMOTOCOM 02/12 en Ventas del Día: −$31.015 → −$6.015.
 - Pruebas: YBMOTOCOM 386/386, YJBMOTOCOM 382/382; `tsc`, lint y `next build` OK en las dos.
+
+## 124. Barrido completo en vivo y corrección de Reseñas (2026-12-03)
+
+Commit `099964d` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass).
+- Barrido por la app publicada con el admin de cada tienda (sin llave de servicio): cruces de Finanzas contra las
+  ventas y gastos de la API (YJBMOTOCOM 148 OK, YBMOTOCOM 26 OK); Historial Mensual día por día en noviembre y diciembre
+  (66 OK en cada una); todas las páginas del panel (42 y 37) y de la tienda.
+- **Reseñas:** `product_reviews.user_id` apunta a `auth.users`, así que `users:user_id(...)` no se puede unir:
+  `GET /api/reviews` respondía 500 (la pantalla Reseñas no cargaba) y la consulta de la página del producto 400 (no se
+  veía ninguna reseña). Ahora `/api/reviews` busca el autor aparte en `public.users` y la página del producto lo muestra
+  como "Cliente". Prueba nueva `__tests__/api/reviews-admin.test.ts`. Verificado con build de producción local.
+- **CSP (solo reporta):** `frame-src` permite `www.google.com` y `maps.google.com` (mapa de Contacto).
+- Menor, sin corregir: la portada da el error React #418 (el HTML del servidor no coincide con el del navegador y React
+  la vuelve a pintar en el navegador). El texto visible es igual y la página funciona.
+- YJBMOTOCOM: borrado con permiso del usuario el gasto "moño" duplicado del 02/12 (Sin cuenta); queda "MOÑO MONTADO".
+- Diferencia esperada (00076): Ventas del Día no resta los gastos anotados solo en Finanzas; Historial Mensual sí.
+  Pendiente que el usuario decida si la utilidad del admin en Ventas del Día debe restarlos.
+- Pruebas: YBMOTOCOM 386/386, YJBMOTOCOM 383/383; `tsc`, lint y `next build` OK en las dos.

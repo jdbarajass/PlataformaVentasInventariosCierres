@@ -4,14 +4,24 @@
 > inicio de cada sesión y la recuerda. Cuando algo se resuelva, se marca como
 > hecho (con fecha) en la sección de abajo, en vez de borrarlo.
 >
-> Última revisión: 2026-12-02 (los dos repos al día con GitHub en el PC del trabajo).
+> Última revisión: 2026-12-03 (barrido completo en vivo de las dos tiendas).
 >
 > **Regla del usuario (2026-11-09):** lo de YBMOTOCOM (Vercel sin publicar, migraciones de la sección 1,
 > `CRON_SECRET`) se recuerda en cada sesión y al cerrar cada tarea **hasta que el usuario lo confirme con
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Gasto "Montado" cuenta el costo dos veces (2026-12-03) — CORREGIDO en las dos (sección 123), falta el push
+## Barrido completo de las dos tiendas en vivo (2026-12-03) — hecho; falta el push de la corrección de Reseñas
+
+Por la app publicada, con el admin de cada tienda. Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 124.
+- Cruces de Finanzas: YJBMOTOCOM 148 OK (meses 3 a 12), YBMOTOCOM 26 OK. Historial Mensual día por día: 66 OK en cada
+  tienda. Panel: 42 páginas YJBMOTOCOM y 37 YBMOTOCOM sin errores salvo Reseñas.
+- [x] Corregido en las dos (YBMOTOCOM `099964d`, YJBMOTOCOM cherry-pick): Reseñas daba 500 y la página del producto no
+  mostraba reseñas (error 400); mapa de Contacto permitido en la CSP.
+- [ ] Push de los dos repos.
+- Menor, sin corregir: error React #418 en la consola de la portada de las dos tiendas (la página funciona).
+
+## Gasto "Montado" cuenta el costo dos veces (2026-12-03) — CORREGIDO en las dos (sección 123) y SUBIDO
 
 La categoría de gasto "Montado" resta utilidad, pero el costo del producto ya va en la venta. Casos del 02/12:
 YBMOTOCOM "visor scorpion color" (venta con costo $70.000 + gasto Montado $70.000); YJBMOTOCOM "MOÑO" (venta con costo
@@ -19,25 +29,25 @@ $25.000 + **dos** gastos Montado de $25.000, uno en Finanzas y otro en Ventas de
 tampoco se marcaron "Montado". Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 122.
 - [x] Decidido y hecho el 2026-12-03: el gasto "Montado" saca la plata pero no resta utilidad ("Pago de montado").
   Probado en vivo en las dos. Sube la utilidad de octubre a diciembre en YJBMOTOCOM (sección 123).
-- [ ] Push de los dos repos.
-- [ ] El usuario borra uno de los dos gastos del moño del 02/12 en YJBMOTOCOM (sugerido: "moño", Sin cuenta, que no
-  mueve ninguna cuenta; "MOÑO MONTADO" en Efectivo es el que descontó la caja).
+- [x] Push de los dos repos (2026-12-03, verificado en vivo).
+- [x] Borrado el 2026-12-03, con permiso del usuario, el gasto duplicado "moño" (Sin cuenta) en YJBMOTOCOM; queda
+  "MOÑO MONTADO" en Efectivo. Montado de diciembre en YJBMOTOCOM: $28.000.
 - [ ] Al vender un montado, marcarlo "Montado" (el moño y el visor scorpion del 02/12 no se marcaron).
 - [ ] Decidir: ¿la utilidad real del admin en Ventas del Día debe restar también los gastos anotados solo en Finanzas
   (como Historial Mensual)?
 - Menor, viene de antes: el número de factura usa la fecha UTC (venta del 02/12 7:30 p. m. → `YBM-20261203-…`).
 
-## Ventas del Día / Calculadora / Registrar Venta sin gastos fijos ni comisiones (2026-12-03) — corregido en las dos, falta el push
+## Ventas del Día / Calculadora / Registrar Venta sin gastos fijos ni comisiones (2026-12-03) — corregido en las dos y SUBIDO
 
 `/api/settings` se llamaba sin la sesión y ocultaba gastos fijos y comisiones. Sección 122. YBMOTOCOM `9167a4b`,
 YJBMOTOCOM `e0a947c`. Probado en vivo en las dos.
-- [ ] Push de los dos repos (lo hace el usuario).
+- [x] Push de los dos repos (2026-12-03).
 
-## Finanzas → Mes: producto propio y montado (2026-12-03) — hecho y probado en vivo en las dos, falta el push
+## Finanzas → Mes: producto propio y montado (2026-12-03) — hecho, probado en vivo en las dos y SUBIDO
 
 Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 121. Sin migración. Commits: YBMOTOCOM `d5194cb`, YJBMOTOCOM
 el cherry-pick con autor jdbarajass. Pruebas, `tsc`, lint y `next build` OK en las dos.
-- [ ] Push de los dos repos (lo hace el usuario).
+- [x] Push de los dos repos (2026-12-03).
 - [x] Probado en vivo el 2026-12-03 en las dos (build de producción local, base real, admin): propio + montado =
   ventas netas; celular sin desplazamiento lateral. Diciembre no tiene montados en ninguna: ese camino queda cubierto
   por las pruebas automáticas.
