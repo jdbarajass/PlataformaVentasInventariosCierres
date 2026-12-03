@@ -78,6 +78,51 @@ describe('buildIncomeStatement', () => {
     expect(cur.projectedNetSales).toBe(P(1_500_000))
   })
 
+  it('sin montados: todo es propio', () => {
+    expect(s.bySource.own).toMatchObject({ netSales: P(500_000), costOfSales: P(170_000), grossProfit: P(330_000), units: 4, shareOfSales: 1 })
+    expect(s.bySource.mounted).toEqual({ netSales: 0, costOfSales: 0, grossProfit: 0, grossMargin: null, shareOfSales: 0, units: 0 })
+  })
+
+  it('propio y montado: se separan y suman exacto el total', () => {
+    // Ejemplo del dueño: el mismo casco de $2.000.000, uno del proveedor
+    // ($1.000.000) y otro montado de otra tienda ($1.900.000). La venta
+    // propia trae además un descuento de la orden de $50.000.
+    const st = buildIncomeStatement({
+      orders: [
+        {
+          total_cents: P(1_950_000),
+          discount_cents: P(50_000),
+          order_items: [{ qty: 1, price_cents: P(2_000_000), total_cents: P(2_000_000), cost_cents: P(1_000_000), discount_cents: 0 }],
+          payments: [],
+        },
+        {
+          total_cents: P(2_030_000),
+          order_items: [
+            { qty: 1, price_cents: P(2_000_000), total_cents: P(2_000_000), cost_cents: P(1_900_000), discount_cents: 0, is_mounted: true },
+            { qty: 1, price_cents: P(30_000), total_cents: P(30_000), cost_cents: P(6_000), discount_cents: 0, is_mounted: null },
+          ],
+          payments: [],
+        },
+      ],
+      expenses: [],
+      fixed: null,
+      daysInMonth: 30,
+      daysElapsed: 30,
+    })
+    const { own, mounted } = st.bySource
+    expect(mounted).toEqual({ netSales: P(2_000_000), costOfSales: P(1_900_000), grossProfit: P(100_000), grossMargin: 0.05, shareOfSales: 2_000_000 / 3_980_000, units: 1 })
+    // El descuento de la orden queda en propio (misma regla que la meta del equipo).
+    expect(own.netSales).toBe(P(1_980_000))
+    expect(own.costOfSales).toBe(P(1_006_000))
+    expect(own.grossProfit).toBe(P(974_000))
+    expect(own.units).toBe(2)
+    expect(own.netSales + mounted.netSales).toBe(st.netSales)
+    expect(own.costOfSales + mounted.costOfSales).toBe(st.costOfSales)
+    expect(own.grossProfit + mounted.grossProfit).toBe(st.grossProfit)
+    expect(own.units + mounted.units).toBe(st.units)
+    expect((own.shareOfSales ?? 0) + (mounted.shareOfSales ?? 0)).toBeCloseTo(1)
+  })
+
   it('mes vacío: sin divisiones por cero', () => {
     const empty = buildIncomeStatement({ orders: [], expenses: [], fixed: null, daysInMonth: 31, daysElapsed: 31 })
     expect(empty.netSales).toBe(0)
@@ -88,6 +133,8 @@ describe('buildIncomeStatement', () => {
     expect(empty.breakEvenSales).toBeNull()
     expect(empty.breakEvenDaily).toBeNull()
     expect(empty.openDays).toBe(30)
+    expect(empty.bySource.own.shareOfSales).toBeNull()
+    expect(empty.bySource.mounted.grossMargin).toBeNull()
     expect(empty.hasData).toBe(false)
     expect(s.hasData).toBe(true)
   })

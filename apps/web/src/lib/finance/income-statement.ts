@@ -13,6 +13,11 @@
 // - Gastos: lib/finance/expense-classes.ts (sin retiros, inversiones ni pagos
 //   ya contados en gastos fijos). Así la utilidad neta de aquí es la misma
 //   "utilidad real" de Historial Mensual.
+// - Propio y montado (order_items.is_mounted, 00075): las ventas netas se
+//   parten en dos que suman exacto el total. Montado = Σ total_cents de sus
+//   líneas; propio = el resto de la venta (descuentos de la orden y envío
+//   quedan en propio). Es la misma regla de la meta del equipo
+//   (api/reports/team-sales), así Finanzas y el Dashboard dicen lo mismo.
 // - Sin impuestos: el sistema no los maneja; la utilidad neta es antes de impuestos.
 // - División por cero → null (la pantalla muestra "—").
 
@@ -31,6 +36,8 @@ export interface StatementOrderItem {
   total_cents: number
   cost_cents: number | null
   discount_cents: number | null
+  /** Producto montado (00075). Ausente o null = propio. */
+  is_mounted?: boolean | null
 }
 
 export interface StatementOrder {
@@ -65,6 +72,18 @@ export interface ExpenseLine {
   coveredByFixed: boolean
 }
 
+/** Ventas, costo y utilidad bruta de una parte de las ventas (propio o montado). */
+export interface SalesSourceTotals {
+  netSales: number
+  costOfSales: number
+  grossProfit: number
+  /** Utilidad bruta ÷ ventas netas de esta parte. */
+  grossMargin: number | null
+  /** Parte de las ventas netas totales que es esta (0 a 1). */
+  shareOfSales: number | null
+  units: number
+}
+
 export interface IncomeStatement {
   /**
    * false si el periodo no tiene ni ventas ni gastos registrados (ej. antes de
@@ -86,6 +105,8 @@ export interface IncomeStatement {
   markup: number | null
   itemsWithoutCost: { lines: number; sales_cents: number }
   commissions: number
+  /** Ventas propias y montadas: own + mounted = netSales, costOfSales y grossProfit. */
+  bySource: { own: SalesSourceTotals; mounted: SalesSourceTotals }
   // Gastos
   fixedExpenses: number
   operatingExpenses: number
@@ -136,6 +157,9 @@ export function buildIncomeStatement(input: StatementInput): IncomeStatement {
   let units = 0
   let costOfSales = 0
   let commissions = 0
+  let mountedSales = 0
+  let mountedCost = 0
+  let mountedUnits = 0
   const itemsWithoutCost = { lines: 0, sales_cents: 0 }
 
   for (const o of orders) {
@@ -146,6 +170,11 @@ export function buildIncomeStatement(input: StatementInput): IncomeStatement {
       itemDiscounts += i.discount_cents || 0
       units += i.qty
       costOfSales += i.qty * (i.cost_cents || 0)
+      if (i.is_mounted) {
+        mountedSales += i.total_cents || 0
+        mountedCost += i.qty * (i.cost_cents || 0)
+        mountedUnits += i.qty
+      }
       if (!i.cost_cents && i.total_cents > 0) {
         itemsWithoutCost.lines += 1
         itemsWithoutCost.sales_cents += i.total_cents
@@ -157,6 +186,20 @@ export function buildIncomeStatement(input: StatementInput): IncomeStatement {
   const transactions = orders.length
   const grossProfit = netSales - costOfSales
   const grossMargin = ratio(grossProfit, netSales)
+
+  const sourceTotals = (sales: number, cost: number, sourceUnits: number): SalesSourceTotals => ({
+    netSales: sales,
+    costOfSales: cost,
+    grossProfit: sales - cost,
+    grossMargin: ratio(sales - cost, sales),
+    shareOfSales: ratio(sales, netSales),
+    units: sourceUnits,
+  })
+  // Propio = total − montado: así las dos partes suman exacto el total.
+  const bySource = {
+    own: sourceTotals(netSales - mountedSales, costOfSales - mountedCost, units - mountedUnits),
+    mounted: sourceTotals(mountedSales, mountedCost, mountedUnits),
+  }
 
   // Gastos agrupados por categoría.
   const byCategory = new Map<string, number>()
@@ -210,6 +253,7 @@ export function buildIncomeStatement(input: StatementInput): IncomeStatement {
     markup: ratio(grossProfit, costOfSales),
     itemsWithoutCost,
     commissions,
+    bySource,
     fixedExpenses,
     operatingExpenses,
     financialExpenses,

@@ -23,7 +23,7 @@ export function fetchPeriodOrders(supabase: SupabaseClient, p: Pick<MonthPeriod,
   return fetchAll<StatementOrder>((a, b) =>
     supabase
       .from('orders')
-      .select('total_cents, discount_cents, order_items(qty, price_cents, total_cents, cost_cents, discount_cents), payments(commission_cents)')
+      .select('total_cents, discount_cents, order_items(qty, price_cents, total_cents, cost_cents, discount_cents, is_mounted), payments(commission_cents)')
       .eq('payment_status', 'paid')
       .gte('created_at', p.fromISO)
       .lt('created_at', p.toISO)

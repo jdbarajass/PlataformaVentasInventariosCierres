@@ -73,7 +73,14 @@ describe('report-builders', () => {
     expect(rows[0]).toEqual(['Ventas netas', 100_000, 1, 100_000, null])
     expect(rows[6][1]).toBe(40_000)
     expect(r.filename).toBe('estado_resultados_2026_10')
-    expect(r.sections[2].rows[0]).toEqual(['Retiro del dueño', 'Retiro del dueño', 10_000, 'No: retiro del dueño'])
+    const section = (title: string) => r.sections.find((x) => x.title === title)!
+    expect(section('Gastos y salidas').rows[0]).toEqual(['Retiro del dueño', 'Retiro del dueño', 10_000, 'No: retiro del dueño'])
+    // Propio y montado: sin montados todo es propio y el total es el de la venta.
+    expect(section('Propio y montado').rows).toEqual([
+      ['Producto propio', 100_000, 1, 60_000, 40_000, 0.4, 1],
+      ['Montado', 0, 0, 0, 0, null, 0],
+    ])
+    expect(section('Propio y montado').totals).toEqual(['Total', 100_000, 1, 60_000, 40_000, 0.4, 1])
   })
 
   it('año: meses futuros vacíos y fila de promedio', () => {

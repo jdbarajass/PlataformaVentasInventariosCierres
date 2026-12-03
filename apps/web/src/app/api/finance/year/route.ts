@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
       fetchAll<StatementOrder & { created_at: string }>((a, b) =>
         supabase
           .from('orders')
-          .select('created_at, total_cents, discount_cents, order_items(qty, price_cents, total_cents, cost_cents, discount_cents), payments(commission_cents)')
+          .select('created_at, total_cents, discount_cents, order_items(qty, price_cents, total_cents, cost_cents, discount_cents, is_mounted), payments(commission_cents)')
           .eq('payment_status', 'paid')
           .gte('created_at', jan.fromISO)
           .lt('created_at', dec.toISO)

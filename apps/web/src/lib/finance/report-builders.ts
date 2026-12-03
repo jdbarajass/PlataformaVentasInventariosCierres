@@ -54,6 +54,24 @@ export function monthReport(d: MonthReportInput, brand: string): ReportDoc {
     ],
     note: d.comparedSameDays ? `Mes en curso: las columnas de comparación son solo los mismos ${d.current.daysElapsed} primeros días.` : undefined,
   }
+  const source = (label: string, t: IncomeStatement['bySource']['own']): Cell[] => [
+    label, t.netSales, t.shareOfSales, t.costOfSales, t.grossProfit, t.grossMargin, t.units,
+  ]
+  const bySource: ReportSection = {
+    title: 'Propio y montado',
+    columns: [
+      { header: 'Parte' },
+      { header: 'Ventas netas', kind: 'money' },
+      { header: '% de ventas', kind: 'pct' },
+      { header: 'Costo', kind: 'money' },
+      { header: 'Utilidad bruta', kind: 'money' },
+      { header: 'Margen', kind: 'pct' },
+      { header: 'Unidades', kind: 'number' },
+    ],
+    rows: [source('Producto propio', s.bySource.own), source('Montado', s.bySource.mounted)],
+    totals: ['Total', s.netSales, s.netSales ? 1 : null, s.costOfSales, s.grossProfit, s.grossMargin, s.units],
+    note: 'Montado = líneas marcadas «Montado» al vender; propio = el resto de la venta. Las dos partes suman el total.',
+  }
   const indicators: ReportSection = {
     title: 'Indicadores',
     columns: [{ header: 'Indicador' }, { header: 'Valor' }, { header: 'Fórmula' }],
@@ -100,7 +118,7 @@ export function monthReport(d: MonthReportInput, brand: string): ReportDoc {
     title: `${brand} — Estado de resultados`,
     subtitle: mm(d.current.year, d.current.month),
     filename: `estado_resultados_${d.current.year}_${String(d.current.month).padStart(2, '0')}`,
-    sections: [statement, indicators, expenses, breakEven],
+    sections: [statement, bySource, indicators, expenses, breakEven],
     notes: [
       'Ventas netas = lo cobrado en ventas pagadas (mostrador + tienda online). Costo = cantidad × costo guardado en cada venta.',
       'Gastos operativos = gastos fijos de Configuración + gastos registrados que restan (sin retiros, inversiones ni pagos ya contados en fijos).',

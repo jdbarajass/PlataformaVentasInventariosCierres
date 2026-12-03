@@ -280,6 +280,65 @@ export default function FinanzasPage() {
             </div>
           </div>
 
+          {/* Propio y montado: las dos partes de las ventas y su total */}
+          <div className="rounded-xl border bg-card p-4 sm:p-6">
+            <h2 className="mb-1 text-lg font-semibold">Producto propio y montado</h2>
+            <p className="mb-4 text-xs text-muted-foreground">
+              Montado = lo marcado «Montado» al vender (lo que otra tienda nos monta para revender, o lo que se le vende a otro local).
+              Vende igual pero deja menos utilidad; propio es todo lo demás. Las dos partes suman el total.
+            </p>
+            <div>
+              {/* En celular se ocultan "% de ventas" y "Costo" (el % va debajo de las ventas): sin desplazamiento lateral. */}
+              <table className="w-full text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-2 pr-3 font-medium"></th>
+                    <th className="py-2 pr-3 text-right font-medium">Ventas netas</th>
+                    <th className="hidden py-2 pr-3 text-right font-medium sm:table-cell">% de ventas</th>
+                    <th className="hidden py-2 pr-3 text-right font-medium sm:table-cell">Costo</th>
+                    <th className="py-2 pr-3 text-right font-medium">Utilidad bruta</th>
+                    <th className="py-2 text-right font-medium">Margen</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y tabular-nums">
+                  {[
+                    { key: 'own', label: 'Producto propio', t: s.bySource.own, prevT: prev.bySource.own },
+                    { key: 'mounted', label: 'Montado', t: s.bySource.mounted, prevT: prev.bySource.mounted },
+                  ].map(({ key, label, t, prevT }) => (
+                    <tr key={key}>
+                      <td className="py-2 pr-3">
+                        <p className="font-medium">{label}</p>
+                        <p className="text-xs text-muted-foreground">{t.units} {t.units === 1 ? 'unidad' : 'unidades'}</p>
+                      </td>
+                      <td className="py-2 pr-3 text-right">
+                        <p>{formatPrice(t.netSales)}</p>
+                        <p className="text-muted-foreground sm:hidden">{formatPct(t.shareOfSales)} de ventas</p>
+                        <Delta current={t.netSales} base={prev.hasData ? prevT.netSales : null} label={prevLabel} />
+                      </td>
+                      <td className="hidden py-2 pr-3 text-right text-muted-foreground sm:table-cell">{formatPct(t.shareOfSales)}</td>
+                      <td className="hidden py-2 pr-3 text-right sm:table-cell">{formatPrice(t.costOfSales)}</td>
+                      <td className={`py-2 pr-3 text-right ${t.grossProfit < 0 ? 'text-red-500' : ''}`}>{formatPrice(t.grossProfit)}</td>
+                      <td className="py-2 text-right">{formatPct(t.grossMargin)}</td>
+                    </tr>
+                  ))}
+                  <tr className="font-semibold">
+                    <td className="py-2 pr-3">Total</td>
+                    <td className="py-2 pr-3 text-right">{formatPrice(s.netSales)}</td>
+                    <td className="hidden py-2 pr-3 text-right text-muted-foreground sm:table-cell">{s.netSales ? '100%' : '—'}</td>
+                    <td className="hidden py-2 pr-3 text-right sm:table-cell">{formatPrice(s.costOfSales)}</td>
+                    <td className={`py-2 pr-3 text-right ${s.grossProfit < 0 ? 'text-red-500' : ''}`}>{formatPrice(s.grossProfit)}</td>
+                    <td className="py-2 text-right">{formatPct(s.grossMargin)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {s.bySource.mounted.netSales > 0 && s.bySource.own.grossMargin !== null && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                Sin los montados, el margen bruto sería {formatPct(s.bySource.own.grossMargin)} en vez de {formatPct(s.grossMargin)}.
+              </p>
+            )}
+          </div>
+
           {/* Estado de resultados */}
           <div className="rounded-xl border bg-card p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
