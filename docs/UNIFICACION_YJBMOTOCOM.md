@@ -3657,3 +3657,19 @@ Commit `099964d` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
 - Diferencia esperada (00076): Ventas del Día no resta los gastos anotados solo en Finanzas; Historial Mensual sí.
   Pendiente que el usuario decida si la utilidad del admin en Ventas del Día debe restarlos.
 - Pruebas: YBMOTOCOM 388/388, YJBMOTOCOM 385/385; `tsc`, lint y `next build` OK en las dos.
+
+## 125. Historial Mensual: la utilidad de cada día es la de Ventas del Día (2026-12-03)
+
+Commit `9d462c5` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass; conflicto solo en un comentario).
+- Decisión del usuario (criterio de causación): lo pagado desde Finanzas (`visible_in_daily_sales = false`: nómina,
+  planilla, 4x1000…) es costo del mes, no del día en que sale la plata. Antes Historial Mensual lo cargaba a la fila de
+  ese día (YBMOTOCOM 02/12 salía −$477.144 por la planilla). Ahora la fila diaria usa solo los gastos de Ventas del Día
+  (misma cifra que esa pantalla) y lo de Finanzas resta solo en la utilidad del mes: línea "Incluye $X pagados desde
+  Finanzas" en pantalla y en el PDF ("Gastos del día" y "Gastos pagados desde Finanzas" por separado). La utilidad real
+  del mes no cambia. Ventas del Día y Finanzas no cambian.
+- Probado con build de producción y datos reales: YJBMOTOCOM 14/11 +$74.776 en las dos pantallas (antes −$77.606 en
+  Historial), noviembre −$272.266 igual que antes; YBMOTOCOM 02/12 +$367.357 en las dos.
+- Solo YBMOTOCOM (datos, pedido del usuario): sueldo fijo $5.650.000 → $6.224.200 (quincenas × 2 + planilla
+  $860.200) y "Pago planilla noviembre" recategorizado de "Gasto operativo" a "Sueldo" (sin mover plata). Detalle en
+  su `docs/ESTADO_YBMOTOCOM.md`.
+- Pruebas: YBMOTOCOM 388/388, YJBMOTOCOM 385/385; `tsc`, lint y `next build` OK en las dos.

@@ -35,8 +35,8 @@ tampoco se marcaron "Montado". Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` secci
 - [x] Borrado el 2026-12-03, con permiso del usuario, el gasto duplicado "moño" (Sin cuenta) en YJBMOTOCOM; queda
   "MOÑO MONTADO" en Efectivo. Montado de diciembre en YJBMOTOCOM: $28.000.
 - [ ] Al vender un montado, marcarlo "Montado" (el moño y el visor scorpion del 02/12 no se marcaron).
-- [ ] Decidir: ¿la utilidad real del admin en Ventas del Día debe restar también los gastos anotados solo en Finanzas
-  (como Historial Mensual)?
+- [x] Decidido el 2026-12-03 (sección 125): lo pagado desde Finanzas es costo del mes. Historial Mensual muestra por
+  día lo mismo que Ventas del Día y lo de Finanzas resta solo en el total del mes. Hecho en las dos; falta el push.
 - Menor, viene de antes: el número de factura usa la fecha UTC (venta del 02/12 7:30 p. m. → `YBM-20261203-…`).
 
 ## Ventas del Día / Calculadora / Registrar Venta sin gastos fijos ni comisiones (2026-12-03) — corregido en las dos y SUBIDO
