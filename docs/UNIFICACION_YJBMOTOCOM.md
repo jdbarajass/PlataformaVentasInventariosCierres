@@ -3646,9 +3646,14 @@ Commit `099964d` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
   veía ninguna reseña). Ahora `/api/reviews` busca el autor aparte en `public.users` y la página del producto lo muestra
   como "Cliente". Prueba nueva `__tests__/api/reviews-admin.test.ts`. Verificado con build de producción local.
 - **CSP (solo reporta):** `frame-src` permite `www.google.com` y `maps.google.com` (mapa de Contacto).
-- Menor, sin corregir: la portada da el error React #418 (el HTML del servidor no coincide con el del navegador y React
-  la vuelve a pintar en el navegador). El texto visible es igual y la página funciona.
+- **Error React #418 de la portada** (solo en Vercel; en local, ni en desarrollo ni en producción). Al comparar el HTML
+  del servidor local con el de Vercel: Vercel regenera la portada (ISR, `revalidate = 60`) con la ruta `"/index"` (en
+  el RSC, `"c":["","index"]`), así que `usePathname()` no daba `"/"`, el servidor no marcaba "Inicio" activo (menú y
+  barra del celular) y el navegador sí. Corregido con `lib/use-shop-pathname.ts` (trata `"/index"` como `"/"`), usado
+  en `header.tsx` y `bottom-nav.tsx`; prueba `__tests__/lib/use-shop-pathname.test.ts`. YBMOTOCOM `83fc194`.
+- Local, sin efecto en la tienda: en `next dev` de este PC el navegador recibe los archivos comprimidos cortados en
+  128 KB ("Invalid or unexpected token"); pidiéndolos sin comprimir carga bien.
 - YJBMOTOCOM: borrado con permiso del usuario el gasto "moño" duplicado del 02/12 (Sin cuenta); queda "MOÑO MONTADO".
 - Diferencia esperada (00076): Ventas del Día no resta los gastos anotados solo en Finanzas; Historial Mensual sí.
   Pendiente que el usuario decida si la utilidad del admin en Ventas del Día debe restarlos.
-- Pruebas: YBMOTOCOM 386/386, YJBMOTOCOM 383/383; `tsc`, lint y `next build` OK en las dos.
+- Pruebas: YBMOTOCOM 388/388, YJBMOTOCOM 385/385; `tsc`, lint y `next build` OK en las dos.

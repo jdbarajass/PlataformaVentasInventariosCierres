@@ -11,15 +11,17 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Barrido completo de las dos tiendas en vivo (2026-12-03) — hecho; falta el push de la corrección de Reseñas
+## Barrido completo de las dos tiendas en vivo (2026-12-03) — hecho y subido; falta el push del arreglo #418
 
 Por la app publicada, con el admin de cada tienda. Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 124.
 - Cruces de Finanzas: YJBMOTOCOM 148 OK (meses 3 a 12), YBMOTOCOM 26 OK. Historial Mensual día por día: 66 OK en cada
   tienda. Panel: 42 páginas YJBMOTOCOM y 37 YBMOTOCOM sin errores salvo Reseñas.
 - [x] Corregido en las dos (YBMOTOCOM `099964d`, YJBMOTOCOM cherry-pick): Reseñas daba 500 y la página del producto no
   mostraba reseñas (error 400); mapa de Contacto permitido en la CSP.
-- [ ] Push de los dos repos.
-- Menor, sin corregir: error React #418 en la consola de la portada de las dos tiendas (la página funciona).
+- [x] Push de los dos repos (2026-12-03).
+- [x] Corregido en las dos (YBMOTOCOM `83fc194`): error React #418 de la portada. Vercel la regenera con la ruta
+  "/index" y el menú no marcaba "Inicio" en el servidor.
+- [ ] Push de ese arreglo y comprobar en vivo que la consola de la portada queda limpia.
 
 ## Gasto "Montado" cuenta el costo dos veces (2026-12-03) — CORREGIDO en las dos (sección 123) y SUBIDO
 
