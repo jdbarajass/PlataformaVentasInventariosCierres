@@ -55,7 +55,9 @@ const nextConfig = {
       "img-src 'self' data: blob: https://*.supabase.co https://picsum.photos https://fastly.picsum.photos https://www.google-analytics.com",
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co https://api.stripe.com https://embed.tawk.to wss://*.tawk.to https://*.posthog.com https://www.google-analytics.com https://*.sentry.io https://*.ingest.sentry.io",
-      "frame-src 'self' https://js.stripe.com https://embed.tawk.to",
+      // Google Maps: el mapa de Contacto (iframe de google.com/maps, que
+      // redirige a maps.google.com).
+      "frame-src 'self' https://js.stripe.com https://embed.tawk.to https://www.google.com https://maps.google.com",
       "object-src 'none'",
       "base-uri 'self'",
     ].join('; ')

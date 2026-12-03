@@ -81,14 +81,18 @@ export function ReviewSection({ productId, productTitle }: ReviewSectionProps) {
     // poder ver ni editar su propia reseña recién enviada.
     let query = supabase
       .from('product_reviews')
-      .select('id, user_id, rating, title, comment, verified_purchase, approved, created_at, users:user_id(name)')
+      // Sin `users:user_id(name)`: user_id apunta a auth.users y PostgREST no
+      // puede unirlo con public.users — la consulta fallaba y no se veía
+      // ninguna reseña. El autor se muestra como "Cliente".
+      .select('id, user_id, rating, title, comment, verified_purchase, approved, created_at')
       .eq('product_id', productId)
       .order('created_at', { ascending: false })
 
     query = currentUserId ? query.or(`approved.eq.true,user_id.eq.${currentUserId}`) : query.eq('approved', true)
 
-    const { data } = await query
-    setReviews((data as any[]) || [])
+    const { data, error } = await query
+    if (error) console.error('Error cargando reseñas:', error.message)
+    setReviews(((data as any[]) || []).map((r) => ({ ...r, users: null })))
     setLoading(false)
   }, [productId])
 
