@@ -127,4 +127,13 @@ export const BRAND = {
    * (pedido del usuario, 2026-12-03); en YJBMOTOCOM queda en false.
    */
   showPayrollTaxCategory: false as boolean,
+
+  /**
+   * Producto montado vendido "Sin costo" (lib/montado-sin-costo.ts). Pedido
+   * del usuario, 2026-12-04, solo YBMOTOCOM: cuando otro local nos monta un
+   * producto, el cliente paga, a ese local se le devuelve su parte al momento
+   * y en la tienda solo queda la ganancia. La venta se anota por esa ganancia,
+   * con costo $0. En YJBMOTOCOM queda en false (todo lleva costo).
+   */
+  allowMountedWithoutCost: false as boolean,
 } as const

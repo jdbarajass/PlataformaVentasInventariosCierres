@@ -11,6 +11,7 @@
 // countsInUtility en vez de sumar operating_expenses directamente.
 
 import { GMF_CATEGORY, LEGACY_GMF_CATEGORY, PAYROLL_TAX_CATEGORY } from '@/lib/expense-categories'
+import { MOUNTED_WITHOUT_COST_ENABLED } from '@/lib/montado-sin-costo'
 
 // 'montado' (decisión del usuario, 2026-12-03): lo que se le paga a la otra
 // tienda por un producto montado. La plata sale de la cuenta, pero NO resta
@@ -99,7 +100,11 @@ export function expenseCategoryNote(category: string | null | undefined, fixed?:
   const cls = expenseClass(category)
   if (cls === 'retiro') return 'Retiro del dueño: sale de la cuenta, pero no es gasto del negocio (no baja la utilidad).'
   if (cls === 'inversion') return 'Inversión: sale de la cuenta, pero no baja la utilidad del mes (se usa por años).'
-  if (cls === 'montado') return 'Pago de montado: sale de la cuenta, pero no baja la utilidad, porque el costo ya va en la venta. Al vender, escribe ese costo y marca «Montado».'
+  if (cls === 'montado') {
+    return MOUNTED_WITHOUT_COST_ENABLED
+      ? 'Pago de montado: sale de la cuenta, pero no baja la utilidad, porque el costo ya va en la venta (montado «Con costo»). Si la vendiste «Sin costo» (solo la ganancia), no anotes este gasto.'
+      : 'Pago de montado: sale de la cuenta, pero no baja la utilidad, porque el costo ya va en la venta. Al vender, escribe ese costo y marca «Montado».'
+  }
   if (fixed !== undefined && isCoveredByFixed(category, fixed)) {
     return 'Ya está en Gastos Fijos: sale de la cuenta, pero la utilidad usa el valor fijo y no lo resta otra vez.'
   }

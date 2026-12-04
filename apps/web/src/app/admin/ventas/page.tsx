@@ -33,6 +33,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { AdminAuthorizationDialog } from '@/components/admin/admin-authorization-dialog'
 import { bogotaDateStr, bogotaDayRange, bogotaTimeStr, bogotaToISO, formatBogotaTime } from '@/lib/bogota-time'
 import { buscarCoincidenciaCatalogo } from '@/lib/coincidencia-catalogo'
+import { MOUNTED_WITHOUT_COST_ENABLED, SIN_COSTO_AYUDA, effectiveCostCents, pendingMountedCostChoice } from '@/lib/montado-sin-costo'
 
 interface ProductVariant {
   id: string
@@ -81,6 +82,9 @@ interface CartLine {
   // Producto montado (00075): vendido a otro local o mayorista a precio
   // menor, o que otra tienda nos monta. No da comisión a los vendedores.
   is_mounted?: boolean
+  // Solo YBMOTOCOM (lib/montado-sin-costo.ts): en una línea montada hay que
+  // escoger "Con costo" (false) o "Sin costo" (true); undefined = sin escoger.
+  without_cost?: boolean
 }
 
 type Method = 'cash' | 'card' | 'nequi' | 'nu' | 'qr' | 'daviplata' | 'addi' | 'sistecredito' | 'other'
@@ -262,6 +266,9 @@ export default function VentasPage() {
   const [manualTitle, setManualTitle] = useState('')
   const [manualPrice, setManualPrice] = useState('')
   const [manualCost, setManualCost] = useState('')
+  // Producto fuera de catálogo con "Montado" encendido: Con costo (false) o
+  // Sin costo (true); null = sin escoger (lib/montado-sin-costo.ts).
+  const [manualSinCosto, setManualSinCosto] = useState<boolean | null>(null)
   // Producto del catálogo que se llama igual que el ítem manual escrito
   // (auditoría B10): se avisa sin bloquear — revender de otro local es válido,
   // pero si es nuestro, venderlo como manual no baja el inventario.
@@ -575,11 +582,19 @@ export default function VentasPage() {
     // del costo de un producto SÍ catalogado, este campo no se oculta por
     // rol. Antes se forzaba a 0 para cualquiera que no fuera admin,
     // perdiendo el costo real que la vendedora sí necesitaba registrar.
-    const cost = Math.round((parseFloat(manualCost) || 0) * 100)
+    const preguntaCosto = MOUNTED_WITHOUT_COST_ENABLED && mountMode
+    if (preguntaCosto && manualSinCosto === null) {
+      toast({ title: 'Falta escoger', description: 'Es un montado: escoge «Con costo» o «Sin costo».', variant: 'destructive' })
+      return
+    }
+    const sinCosto = preguntaCosto && manualSinCosto === true
+    const cost = sinCosto ? 0 : Math.round((parseFloat(manualCost) || 0) * 100)
     // Todo tiene un costo (decisión del dueño, 2026-11-05): sin costo, la
     // venta mostraría una utilidad del 100 % que no existe. Si se revende algo
-    // de otra tienda, el costo es lo que se le pagó a esa tienda.
-    if (cost <= 0) {
+    // de otra tienda, el costo es lo que se le pagó a esa tienda. Excepción
+    // (solo YBMOTOCOM): montado "Sin costo", donde el precio es solo la
+    // ganancia que queda en la tienda (lib/montado-sin-costo.ts).
+    if (!sinCosto && cost <= 0) {
       toast({ title: 'Falta el costo', description: 'Escribe cuánto nos costó este producto (si lo trajiste de otra tienda, lo que le pagaste).', variant: 'destructive' })
       return
     }
@@ -600,12 +615,14 @@ export default function VentasPage() {
           max_stock: 999999,
           stock_override: false,
           is_mounted: mountMode,
+          without_cost: preguntaCosto ? sinCosto : undefined,
         },
       ],
     }))
     setManualTitle('')
     setManualPrice('')
     setManualCost('')
+    setManualSinCosto(null)
     setShowManualForm(false)
   }
 
@@ -658,7 +675,7 @@ export default function VentasPage() {
   // Costo/ganancia/comisión estimados del carrito actual — solo Admin (ver
   // canViewProfit). La comisión se traslada al cliente como sobreprecio y
   // no afecta la ganancia registrada, igual que en el software local.
-  const totalCost = cart.reduce((sum, l) => sum + l.qty * l.cost_cents, 0)
+  const totalCost = cart.reduce((sum, l) => sum + l.qty * effectiveCostCents(l), 0)
   const estimatedProfit = total - totalCost
   const estimatedCommission = payments.reduce((sum, p) => {
     const amount = (parseFloat(p.amount) || 0) * 100
@@ -730,9 +747,26 @@ export default function VentasPage() {
 
   // Abre el modal de pago — "Vender" en Alegra abre "Pagar factura". Si solo
   // hay un producto o el carrito está vacío se avisa antes de abrir nada.
+  // Montados (solo YBMOTOCOM): cada uno debe decir "Con costo" o "Sin costo",
+  // y uno fuera de catálogo "Con costo" necesita su costo. null = todo bien.
+  const mountedCostProblem = (lines: CartLine[]): string | null => {
+    const i = pendingMountedCostChoice(lines)
+    if (i >= 0) return `«${lines[i].title}» es montado: escoge «Con costo» o «Sin costo».`
+    const sinCostoManual = lines.find((l) => !l.product_id && effectiveCostCents(l) <= 0)
+    if (sinCostoManual) {
+      return `«${sinCostoManual.title}» no tiene costo: márcalo «Sin costo» si es montado, o quítalo y agrégalo otra vez con su costo.`
+    }
+    return null
+  }
+
   const openPaymentModal = () => {
     if (cart.length === 0) {
       toast({ title: 'Error', description: 'Agrega al menos un producto al carrito', variant: 'destructive' })
+      return
+    }
+    const problem = mountedCostProblem(cart)
+    if (problem) {
+      toast({ title: 'Falta escoger', description: problem, variant: 'destructive' })
       return
     }
     setPaymentStep('methods')
@@ -772,6 +806,11 @@ export default function VentasPage() {
     const force = forceParam || current.cart.some((l) => l.stock_override)
     if (current.cart.length === 0) {
       toast({ title: 'Error', description: 'Agrega al menos un producto al carrito', variant: 'destructive' })
+      return
+    }
+    const costProblem = mountedCostProblem(current.cart)
+    if (costProblem) {
+      toast({ title: 'Falta escoger', description: costProblem, variant: 'destructive' })
       return
     }
     const validPayments = current.payments.filter((p) => parseFloat(p.amount) > 0)
@@ -829,6 +868,7 @@ export default function VentasPage() {
             price_cents: l.price_cents,
             discount_cents: l.discount_cents,
             is_mounted: !!l.is_mounted,
+            without_cost: MOUNTED_WITHOUT_COST_ENABLED && !!l.is_mounted && l.without_cost === true,
           })),
           payments: validPayments.map((p) => ({
             method: p.method,
@@ -1076,8 +1116,35 @@ export default function VentasPage() {
                     className="rounded-lg"
                   />
                   <MoneyInput placeholder="Precio de venta" value={manualPrice} onChange={setManualPrice} className="rounded-lg" />
-                  <MoneyInput placeholder="Costo (obligatorio)" aria-label="Costo (obligatorio)" value={manualCost} onChange={setManualCost} className="rounded-lg" />
+                  {MOUNTED_WITHOUT_COST_ENABLED && mountMode && manualSinCosto === true ? (
+                    <p className="flex items-center rounded-lg border border-dashed px-3 text-xs text-muted-foreground">Sin costo ($0)</p>
+                  ) : (
+                    <MoneyInput placeholder="Costo (obligatorio)" aria-label="Costo (obligatorio)" value={manualCost} onChange={setManualCost} className="rounded-lg" />
+                  )}
                 </div>
+                {MOUNTED_WITHOUT_COST_ENABLED && mountMode && (
+                  <div className="space-y-1">
+                    <div role="group" aria-label="¿El montado se vende con costo o sin costo?" className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-muted-foreground">Es montado: ¿se vende con costo o sin costo?</span>
+                      {[false, true].map((sin) => (
+                        <Button
+                          key={String(sin)}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          aria-pressed={manualSinCosto === sin}
+                          onClick={() => setManualSinCosto(sin)}
+                          className={`h-7 rounded-lg touch:h-11 ${manualSinCosto === sin ? 'border-violet-500 bg-violet-500/10 text-violet-700 dark:text-violet-300' : ''}`}
+                        >
+                          {sin ? 'Sin costo' : 'Con costo'}
+                        </Button>
+                      ))}
+                    </div>
+                    {manualSinCosto === true && (
+                      <p className="text-xs text-violet-700 dark:text-violet-300">{SIN_COSTO_AYUDA}</p>
+                    )}
+                  </div>
+                )}
                 {manualCoincide && (
                   <div role="status" className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
                     <p>
@@ -1130,6 +1197,7 @@ export default function VentasPage() {
               <p className="mt-2 text-xs text-violet-700 dark:text-violet-300">
                 Lo que agregues ahora entra como <strong>montado</strong> (venta a otro local o mayorista, o producto que
                 otra tienda nos montó). No da comisión. Apágalo para seguir vendiendo normal.
+                {MOUNTED_WITHOUT_COST_ENABLED && ' En cada montado escoge si va «Con costo» o «Sin costo».'}
               </p>
             )}
           </div>
@@ -1346,12 +1414,37 @@ export default function VentasPage() {
                               <input
                                 type="checkbox"
                                 checked={!!line.is_mounted}
-                                onChange={(e) => updateCartLine(line.key, { is_mounted: e.target.checked })}
+                                onChange={(e) => updateCartLine(line.key, { is_mounted: e.target.checked, without_cost: undefined })}
                                 className="h-3 w-3 accent-violet-600"
                               />
                               Montado
                             </label>
                           </div>
+                          {MOUNTED_WITHOUT_COST_ENABLED && line.is_mounted && (
+                            <div className="mt-1 space-y-1">
+                              <div
+                                role="group"
+                                aria-label={`¿${line.title} se vende con costo o sin costo?`}
+                                className={`inline-flex items-center gap-1 rounded-lg p-0.5 text-xs ${typeof line.without_cost === 'boolean' ? '' : 'ring-1 ring-amber-500'}`}
+                              >
+                                <span className="px-1 text-muted-foreground">¿Costo?</span>
+                                {[false, true].map((sin) => (
+                                  <button
+                                    key={String(sin)}
+                                    type="button"
+                                    aria-pressed={line.without_cost === sin}
+                                    onClick={() => updateCartLine(line.key, { without_cost: sin })}
+                                    className={`rounded-md border px-2 py-0.5 touch:min-h-9 ${line.without_cost === sin ? 'border-violet-500 bg-violet-500/15 font-medium text-violet-700 dark:text-violet-300' : 'text-muted-foreground hover:bg-muted'}`}
+                                  >
+                                    {sin ? 'Sin costo' : 'Con costo'}
+                                  </button>
+                                ))}
+                              </div>
+                              {line.without_cost === true && (
+                                <p className="text-xs text-violet-700 dark:text-violet-300">{SIN_COSTO_AYUDA}</p>
+                              )}
+                            </div>
+                          )}
                         </div>
                         <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" aria-label={`Quitar ${line.title} de la venta`} onClick={() => removeCartLine(line.key)}>
                           <Trash2 className="h-3.5 w-3.5 text-red-500" />

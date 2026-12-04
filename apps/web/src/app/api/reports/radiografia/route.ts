@@ -60,10 +60,11 @@ export async function GET(request: NextRequest) {
         qty: number
         total_cents: number
         cost_cents: number | null
+        is_mounted: boolean | null
       }>((a, b) =>
         supabase
           .from('order_items')
-          .select('product_id, variant_id, product_talla, product_title, qty, total_cents, cost_cents, orders!inner(created_at, payment_status)')
+          .select('product_id, variant_id, product_talla, product_title, qty, total_cents, cost_cents, is_mounted, orders!inner(created_at, payment_status)')
           .eq('orders.payment_status', 'paid')
           .gte('orders.created_at', from)
           .lt('orders.created_at', to)
@@ -87,6 +88,7 @@ export async function GET(request: NextRequest) {
       qty: i.qty,
       total_cents: i.total_cents,
       cost_cents: i.cost_cents,
+      is_mounted: i.is_mounted,
     }))
 
     const data = buildRadiografiaCompras({ products: rxProducts, variants, items: rxItems, rangeDays })

@@ -21,6 +21,9 @@ const saleItemSchema = z
     discount_cents: z.number().int().min(0).default(0),
     // Producto montado (00075): no da comisión a los vendedores.
     is_mounted: z.boolean().optional().default(false),
+    // Montado vendido "Sin costo" (solo donde la tienda lo permite, ver
+    // lib/montado-sin-costo.ts): el servidor guarda costo 0.
+    without_cost: z.boolean().optional().default(false),
   })
   .refine((item) => item.product_id || item.manual_title, {
     message: 'El ítem debe tener product_id o un nombre manual (manual_title)',
@@ -30,7 +33,8 @@ const saleItemSchema = z
   // catálogo sin costo hacía ver una utilidad del 100 %. Solo aplica a ventas
   // NUEVAS; editar una venta vieja (PUT /api/pos/sales/[id]) no lo exige, para
   // no trabar las que ya quedaron guardadas con costo $0.
-  .refine((item) => item.product_id || (item.manual_cost_cents ?? 0) > 0, {
+  // Excepción: un montado vendido "Sin costo" (lib/montado-sin-costo.ts).
+  .refine((item) => item.product_id || (item.manual_cost_cents ?? 0) > 0 || (item.is_mounted && item.without_cost), {
     message: 'Los productos fuera de catálogo necesitan su costo (cuánto nos costó)',
     path: ['manual_cost_cents'],
   })
@@ -145,7 +149,8 @@ export async function POST(request: NextRequest) {
       error.message.includes('no encontrado') ||
       error.message.includes('no encontrada') ||
       error.message.includes('suma de los pagos') ||
-      error.message.includes('descuento no puede ser mayor')
+      error.message.includes('descuento no puede ser mayor') ||
+      error.message.includes('vender sin costo')
     )) {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }

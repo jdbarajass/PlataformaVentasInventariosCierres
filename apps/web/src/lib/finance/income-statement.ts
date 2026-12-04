@@ -30,6 +30,7 @@ import {
   type FixedMonthlyExpenses,
 } from './expense-classes'
 import { PAYROLL_TAX_CATEGORY } from '@/lib/expense-categories'
+import { isMountedWithoutCost } from '@/lib/montado-sin-costo'
 
 export interface StatementOrderItem {
   qty: number
@@ -176,7 +177,9 @@ export function buildIncomeStatement(input: StatementInput): IncomeStatement {
         mountedCost += i.qty * (i.cost_cents || 0)
         mountedUnits += i.qty
       }
-      if (!i.cost_cents && i.total_cents > 0) {
+      // Un montado vendido "Sin costo" (solo YBMOTOCOM) no es un costo olvidado:
+      // la venta es solo la ganancia que quedó en la tienda.
+      if (!i.cost_cents && i.total_cents > 0 && !isMountedWithoutCost(i)) {
         itemsWithoutCost.lines += 1
         itemsWithoutCost.sales_cents += i.total_cents
       }

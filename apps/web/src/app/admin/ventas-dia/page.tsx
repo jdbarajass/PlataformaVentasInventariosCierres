@@ -23,6 +23,7 @@ import { utilityExpenseCents, fixedMonthlyTotalCents, expenseCategoryNote, type 
 import { bogotaDateStr, bogotaDayRange, formatBogotaTime, shiftDateStr, formatBogotaDateLong } from '@/lib/bogota-time'
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { MOUNTED_WITHOUT_COST_ENABLED, isMountedWithoutCost } from '@/lib/montado-sin-costo'
 
 interface SaleItem {
   id: string
@@ -74,6 +75,11 @@ interface CartLine {
   discount_cents: number
   /** Producto montado (00075). Se conserva al editar la factura. */
   is_mounted?: boolean
+  /**
+   * Montado vendido "Sin costo" (solo YBMOTOCOM, lib/montado-sin-costo.ts).
+   * Se manda al servidor; si no, al editar volvería el costo del catálogo.
+   */
+  without_cost?: boolean
 }
 interface PaymentSplit {
   key: string
@@ -491,6 +497,7 @@ function VentasDiaContent() {
         cost_cents: item.cost_cents,
         discount_cents: item.discount_cents,
         is_mounted: !!item.is_mounted,
+        without_cost: isMountedWithoutCost(item),
       }))
     )
     setEditPayments(
@@ -539,6 +546,18 @@ function VentasDiaContent() {
   const addEditPayment = () => {
     setEditPayments((prev) => [...prev, { key: crypto.randomUUID(), method: 'cash', method_detail: '', account_id: accountForMethod('cash'), amount: '' }])
   }
+
+  // Montado "Sin costo" de la factura que se edita (solo YBMOTOCOM).
+  const sinCostoEdit = (l: CartLine) => MOUNTED_WITHOUT_COST_ENABLED && !!l.is_mounted && !!l.without_cost
+  const setSinCostoEdit = (key: string, sin: boolean) =>
+    setEditCart((prev) => prev.map((l) => (l.key === key ? { ...l, without_cost: sin } : l)))
+  const sinCostoEditCheckbox = (line: CartLine) =>
+    MOUNTED_WITHOUT_COST_ENABLED && line.is_mounted ? (
+      <label className="ml-3 mt-1 inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground touch:min-h-9" title="Solo la ganancia que quedó en la tienda, con costo $0">
+        <input type="checkbox" checked={!!line.without_cost} onChange={(e) => setSinCostoEdit(line.key, e.target.checked)} className="h-3 w-3 accent-violet-600" />
+        Sin costo
+      </label>
+    ) : null
 
   const editSubtotal = editCart.reduce((sum, l) => sum + l.qty * l.price_cents, 0)
   const editDiscount = editCart.reduce((sum, l) => sum + l.discount_cents, 0)
@@ -605,8 +624,8 @@ function VentasDiaContent() {
         // un nombre", sin importar qué se hubiera editado).
         items: editCart.map((l) =>
           l.product_id
-            ? { product_id: l.product_id, variant_id: l.variant_id, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents, is_mounted: !!l.is_mounted }
-            : { product_id: null, variant_id: null, manual_title: l.title.trim(), manual_cost_cents: l.cost_cents, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents, is_mounted: !!l.is_mounted }
+            ? { product_id: l.product_id, variant_id: l.variant_id, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents, is_mounted: !!l.is_mounted, without_cost: sinCostoEdit(l) }
+            : { product_id: null, variant_id: null, manual_title: l.title.trim(), manual_cost_cents: l.cost_cents, qty: l.qty, price_cents: l.price_cents, discount_cents: l.discount_cents, is_mounted: !!l.is_mounted, without_cost: sinCostoEdit(l) }
         ),
         payments: validEditPayments.map((p) => ({
           method: p.method, method_detail: p.method_detail || null,
@@ -1491,9 +1510,10 @@ function VentasDiaContent() {
                         )}
                         <div>
                           <label className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs touch:min-h-9" title="Producto montado: no da comisión">
-                            <input type="checkbox" checked={!!line.is_mounted} onChange={(e) => setEditCart((prev) => prev.map((l) => l.key === line.key ? { ...l, is_mounted: e.target.checked } : l))} className="h-3 w-3 accent-violet-600" />
+                            <input type="checkbox" checked={!!line.is_mounted} onChange={(e) => setEditCart((prev) => prev.map((l) => l.key === line.key ? { ...l, is_mounted: e.target.checked, without_cost: false } : l))} className="h-3 w-3 accent-violet-600" />
                             Montado
                           </label>
+                          {sinCostoEditCheckbox(line)}
                         </div>
                       </div>
                       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`Quitar ${line.title || 'producto'} de la factura`} onClick={() => setEditCart((prev) => prev.filter((l) => l.key !== line.key))}>
@@ -1520,8 +1540,8 @@ function VentasDiaContent() {
                       {canViewProfit && (
                         <div className="space-y-1 text-xs text-muted-foreground">
                           <span>Costo</span>
-                          {line.product_id ? (
-                            <p className="flex h-11 items-center justify-end">{formatPrice(line.cost_cents)}</p>
+                          {line.product_id || sinCostoEdit(line) ? (
+                            <p className="flex h-11 items-center justify-end">{formatPrice(sinCostoEdit(line) ? 0 : line.cost_cents)}</p>
                           ) : (
                             <MoneyInput
                               value={String(line.cost_cents / 100)}
@@ -1565,9 +1585,10 @@ function VentasDiaContent() {
                           )}
                           <div>
                             <label className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground" title="Producto montado: no da comisión">
-                            <input type="checkbox" checked={!!line.is_mounted} onChange={(e) => setEditCart((prev) => prev.map((l) => l.key === line.key ? { ...l, is_mounted: e.target.checked } : l))} className="h-3 w-3 accent-violet-600" />
+                            <input type="checkbox" checked={!!line.is_mounted} onChange={(e) => setEditCart((prev) => prev.map((l) => l.key === line.key ? { ...l, is_mounted: e.target.checked, without_cost: false } : l))} className="h-3 w-3 accent-violet-600" />
                             Montado
                           </label>
+                          {sinCostoEditCheckbox(line)}
                           </div>
                         </td>
                         <td className="px-3 py-2 text-center">
@@ -1586,8 +1607,8 @@ function VentasDiaContent() {
                         </td>
                         {canViewProfit && (
                           <td className="px-3 py-2 text-right">
-                            {line.product_id ? (
-                              <span className="text-xs text-muted-foreground">{formatPrice(line.cost_cents)}</span>
+                            {line.product_id || sinCostoEdit(line) ? (
+                              <span className="text-xs text-muted-foreground">{formatPrice(sinCostoEdit(line) ? 0 : line.cost_cents)}</span>
                             ) : (
                               <MoneyInput
                                 value={String(line.cost_cents / 100)}

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { verifyAdminAuthorization } from '@/lib/admin-authorization'
+import { MOUNTED_WITHOUT_COST_ENABLED } from '@/lib/montado-sin-costo'
 
 export interface SaleItemInput {
   // Ausente/null = ítem manual fuera de catálogo (igual que el software
@@ -15,6 +16,8 @@ export interface SaleItemInput {
   discount_cents?: number
   /** Producto montado (00075): no da comisión a los vendedores. */
   is_mounted?: boolean
+  /** Montado vendido "Sin costo" (lib/montado-sin-costo.ts): se guarda con costo 0. */
+  without_cost?: boolean
 }
 
 export interface SalePaymentInput {
@@ -110,8 +113,16 @@ export async function resolveSale(
     }
   }
 
+  for (const item of items) {
+    if (item.without_cost && !(MOUNTED_WITHOUT_COST_ENABLED && item.is_mounted)) {
+      throw new Error('Solo un producto montado se puede vender sin costo')
+    }
+  }
+
   const resolvedItems = items.map((item) => {
     const discount_cents = item.discount_cents || 0
+    // Montado "Sin costo": la venta es solo lo que queda en la tienda.
+    const sinCosto = MOUNTED_WITHOUT_COST_ENABLED && !!item.is_mounted && !!item.without_cost
     const total_cents = item.qty * item.price_cents - discount_cents
 
     // Ítem manual fuera de catálogo: sin product_id, se usa lo que el
@@ -126,7 +137,7 @@ export async function resolveSale(
         product_talla: null,
         qty: item.qty,
         price_cents: item.price_cents,
-        cost_cents: item.manual_cost_cents || 0,
+        cost_cents: sinCosto ? 0 : item.manual_cost_cents || 0,
         discount_cents,
         total_cents,
         is_mounted: !!item.is_mounted,
@@ -144,7 +155,7 @@ export async function resolveSale(
       product_talla: variant?.talla || null,
       qty: item.qty,
       price_cents: item.price_cents,
-      cost_cents: variant ? variant.cost_cents : product.cost_cents,
+      cost_cents: sinCosto ? 0 : variant ? variant.cost_cents : product.cost_cents,
       discount_cents,
       total_cents,
       is_mounted: !!item.is_mounted,

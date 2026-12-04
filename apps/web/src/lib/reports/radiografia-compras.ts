@@ -15,9 +15,12 @@
 //   Vende mucho, deja poco = producto A o B cuyo margen está al menos
 //                         LOW_MARGIN_GAP puntos por debajo del margen de la tienda.
 //   Sin costo           = producto vendido con costo 0 en algún ítem: su margen sale
-//                         inflado (100 %), hay que registrar el costo.
+//                         inflado (100 %), hay que registrar el costo. No cuenta un
+//                         montado vendido "Sin costo" a propósito (lib/montado-sin-costo.ts).
 // Los ítems fuera de catálogo (sin producto) no entran al ABC; se informan aparte.
 // Lo que ya está en Finanzas → Inventario (quietos, rotación, categorías) no se repite.
+
+import { isMountedWithoutCost } from '@/lib/montado-sin-costo'
 
 export const COVERAGE_ALERT_DAYS = 15
 export const LOW_MARGIN_GAP = 0.1
@@ -54,6 +57,8 @@ export interface RxSaleItem {
   total_cents: number
   /** Costo UNITARIO guardado en el ítem. */
   cost_cents: number | null
+  /** Montado (00075). Un montado vendido "Sin costo" no es un error de costo (lib/montado-sin-costo.ts). */
+  is_mounted?: boolean | null
 }
 
 export interface RxTallaRow {
@@ -183,7 +188,7 @@ export function buildRadiografiaCompras(input: {
     a.units += it.qty
     a.sales += it.total_cents
     a.cost += it.qty * (it.cost_cents || 0)
-    if (!it.cost_cents) a.unitsWithoutCost += it.qty
+    if (!it.cost_cents && !isMountedWithoutCost(it)) a.unitsWithoutCost += it.qty
     const talla = normalizeTalla(it.talla ?? (it.variant_id ? variantById.get(it.variant_id)?.talla : null))
     a.soldByTalla.set(talla, (a.soldByTalla.get(talla) || 0) + it.qty)
   }
