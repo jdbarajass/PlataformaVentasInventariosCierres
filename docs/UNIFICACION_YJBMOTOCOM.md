@@ -3749,5 +3749,6 @@ Commit `5b20ea9` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
 - `scripts/auditoria-ventas/audit.mjs`: el caso D4 ahora espera el gasto Montado (antes, un movimiento de cuenta del
   préstamo). 62/62. Batería de la 00077 sobre las migraciones de este repo: 24/24, idempotente.
 - Pruebas: YBMOTOCOM 407 OK + 2 saltadas, YJBMOTOCOM 400 OK + 6 saltadas; `tsc`, lint y `next build` OK en las dos.
-- [ ] **Correr la 00077 en esta base (`agwjqetdlgmqtnepaqzj`) ANTES del push** y verificar con
-  `scripts/verificar-migracion-00077.sql` (una fila, todo en true).
+- [x] 00077 corrida por el usuario el 2026-12-04 en esta base (`agwjqetdlgmqtnepaqzj`) y en la de YBMOTOCOM
+  ("Success. No rows returned").
+- [ ] Verificar con `scripts/verificar-migracion-00077.sql` (una fila, todo en true), push y prueba en vivo.
