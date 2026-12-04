@@ -555,7 +555,7 @@ function VentasDiaContent() {
     MOUNTED_WITHOUT_COST_ENABLED && line.is_mounted ? (
       <label className="ml-3 mt-1 inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground touch:min-h-9" title="Solo la ganancia que quedó en la tienda, con costo $0">
         <input type="checkbox" checked={!!line.without_cost} onChange={(e) => setSinCostoEdit(line.key, e.target.checked)} className="h-3 w-3 accent-violet-600" />
-        Sin costo
+        Solo ganancia
       </label>
     ) : null
 

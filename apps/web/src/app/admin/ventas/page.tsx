@@ -584,7 +584,7 @@ export default function VentasPage() {
     // perdiendo el costo real que la vendedora sí necesitaba registrar.
     const preguntaCosto = MOUNTED_WITHOUT_COST_ENABLED && mountMode
     if (preguntaCosto && manualSinCosto === null) {
-      toast({ title: 'Falta escoger', description: 'Es un montado: escoge «Con costo» o «Sin costo».', variant: 'destructive' })
+      toast({ title: 'Falta escoger', description: 'Es un montado: escoge «Costo y venta» o «Solo ganancia».', variant: 'destructive' })
       return
     }
     const sinCosto = preguntaCosto && manualSinCosto === true
@@ -751,10 +751,10 @@ export default function VentasPage() {
   // y uno fuera de catálogo "Con costo" necesita su costo. null = todo bien.
   const mountedCostProblem = (lines: CartLine[]): string | null => {
     const i = pendingMountedCostChoice(lines)
-    if (i >= 0) return `«${lines[i].title}» es montado: escoge «Con costo» o «Sin costo».`
+    if (i >= 0) return `«${lines[i].title}» es montado: escoge «Costo y venta» o «Solo ganancia».`
     const sinCostoManual = lines.find((l) => !l.product_id && effectiveCostCents(l) <= 0)
     if (sinCostoManual) {
-      return `«${sinCostoManual.title}» no tiene costo: márcalo «Sin costo» si es montado, o quítalo y agrégalo otra vez con su costo.`
+      return `«${sinCostoManual.title}» no tiene costo: márcalo «Solo ganancia» si es montado, o quítalo y agrégalo otra vez con su costo.`
     }
     return null
   }
@@ -1117,15 +1117,15 @@ export default function VentasPage() {
                   />
                   <MoneyInput placeholder="Precio de venta" value={manualPrice} onChange={setManualPrice} className="rounded-lg" />
                   {MOUNTED_WITHOUT_COST_ENABLED && mountMode && manualSinCosto === true ? (
-                    <p className="flex items-center rounded-lg border border-dashed px-3 text-xs text-muted-foreground">Sin costo ($0)</p>
+                    <p className="flex items-center rounded-lg border border-dashed px-3 text-xs text-muted-foreground">Solo ganancia (costo $0)</p>
                   ) : (
                     <MoneyInput placeholder="Costo (obligatorio)" aria-label="Costo (obligatorio)" value={manualCost} onChange={setManualCost} className="rounded-lg" />
                   )}
                 </div>
                 {MOUNTED_WITHOUT_COST_ENABLED && mountMode && (
                   <div className="space-y-1">
-                    <div role="group" aria-label="¿El montado se vende con costo o sin costo?" className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="text-muted-foreground">Es montado: ¿se vende con costo o sin costo?</span>
+                    <div role="group" aria-label="¿El montado se anota con costo y venta o solo la ganancia?" className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-muted-foreground">Es montado: ¿se anota costo y venta, o solo la ganancia?</span>
                       {[false, true].map((sin) => (
                         <Button
                           key={String(sin)}
@@ -1136,7 +1136,7 @@ export default function VentasPage() {
                           onClick={() => setManualSinCosto(sin)}
                           className={`h-7 rounded-lg touch:h-11 ${manualSinCosto === sin ? 'border-violet-500 bg-violet-500/10 text-violet-700 dark:text-violet-300' : ''}`}
                         >
-                          {sin ? 'Sin costo' : 'Con costo'}
+                          {sin ? 'Solo ganancia' : 'Costo y venta'}
                         </Button>
                       ))}
                     </div>
@@ -1197,7 +1197,7 @@ export default function VentasPage() {
               <p className="mt-2 text-xs text-violet-700 dark:text-violet-300">
                 Lo que agregues ahora entra como <strong>montado</strong> (venta a otro local o mayorista, o producto que
                 otra tienda nos montó). No da comisión. Apágalo para seguir vendiendo normal.
-                {MOUNTED_WITHOUT_COST_ENABLED && ' En cada montado escoge si va «Con costo» o «Sin costo».'}
+                {MOUNTED_WITHOUT_COST_ENABLED && ' En cada montado escoge «Costo y venta» o «Solo ganancia».'}
               </p>
             )}
           </div>
@@ -1424,10 +1424,10 @@ export default function VentasPage() {
                             <div className="mt-1 space-y-1">
                               <div
                                 role="group"
-                                aria-label={`¿${line.title} se vende con costo o sin costo?`}
+                                aria-label={`¿${line.title} se anota con costo y venta o solo la ganancia?`}
                                 className={`inline-flex items-center gap-1 rounded-lg p-0.5 text-xs ${typeof line.without_cost === 'boolean' ? '' : 'ring-1 ring-amber-500'}`}
                               >
-                                <span className="px-1 text-muted-foreground">¿Costo?</span>
+                                <span className="px-1 text-muted-foreground">¿Cómo se anota?</span>
                                 {[false, true].map((sin) => (
                                   <button
                                     key={String(sin)}
@@ -1436,7 +1436,7 @@ export default function VentasPage() {
                                     onClick={() => updateCartLine(line.key, { without_cost: sin })}
                                     className={`rounded-md border px-2 py-0.5 touch:min-h-9 ${line.without_cost === sin ? 'border-violet-500 bg-violet-500/15 font-medium text-violet-700 dark:text-violet-300' : 'text-muted-foreground hover:bg-muted'}`}
                                   >
-                                    {sin ? 'Sin costo' : 'Con costo'}
+                                    {sin ? 'Solo ganancia' : 'Costo y venta'}
                                   </button>
                                 ))}
                               </div>

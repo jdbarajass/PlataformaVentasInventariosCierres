@@ -102,7 +102,7 @@ export function expenseCategoryNote(category: string | null | undefined, fixed?:
   if (cls === 'inversion') return 'Inversión: sale de la cuenta, pero no baja la utilidad del mes (se usa por años).'
   if (cls === 'montado') {
     return MOUNTED_WITHOUT_COST_ENABLED
-      ? 'Pago de montado: sale de la cuenta, pero no baja la utilidad, porque el costo ya va en la venta (montado «Con costo»). Si la vendiste «Sin costo» (solo la ganancia), no anotes este gasto.'
+      ? 'Pago de montado: sale de la cuenta, pero no baja la utilidad, porque el costo ya va en la venta (montado «Costo y venta»). Si la anotaste «Solo ganancia», no anotes este gasto.'
       : 'Pago de montado: sale de la cuenta, pero no baja la utilidad, porque el costo ya va en la venta. Al vender, escribe ese costo y marca «Montado».'
   }
   if (fixed !== undefined && isCoveredByFixed(category, fixed)) {

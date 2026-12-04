@@ -53,7 +53,7 @@ describe('montado sin costo — reglas', () => {
   })
 
   it.runIf(MOUNTED_WITHOUT_COST_ENABLED)('el aviso del gasto "Montado" dice que no se anote si se vendió sin costo', () => {
-    expect(expenseCategoryNote('Montado')).toMatch(/Sin costo.*no anotes este gasto/)
+    expect(expenseCategoryNote('Montado')).toMatch(/Solo ganancia.*no anotes este gasto/)
   })
 })
 
