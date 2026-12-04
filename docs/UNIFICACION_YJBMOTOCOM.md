@@ -3708,3 +3708,15 @@ Commit `8521d9b` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
 - Lo que se puede gastar sin afectar el local: en el mes en curso es la "Utilidad a la fecha"; en un mes cerrado, la
   "Utilidad real del mes". Cada tarjeta lo dice; si es negativa dice que no quedó nada libre.
 - Pruebas: YBMOTOCOM 390/390, YJBMOTOCOM 387/387; `tsc`, lint y `next build` OK en las dos.
+
+## 129. Montado "Con costo" o "Sin costo" al vender — solo se enciende en YBMOTOCOM (2026-12-04)
+
+Commits `f25da1d` y `c6a6d94` de YBMOTOCOM, traídos con `git cherry-pick -x` (autor jdbarajass; conflictos en
+`brand.ts` y en los imports de Registrar Venta y Ventas del Día, donde aquí no se usa `metodos-pago`).
+- En YBMOTOCOM, cada línea Montado pregunta "Con costo / Sin costo"; "Sin costo" se anota solo por lo que queda en la
+  tienda, con costo 0, y no se anota gasto "Montado". Detalle en `docs/ESTADO_YBMOTOCOM.md` de ese repo.
+- **Aquí no cambia nada:** `BRAND.allowMountedWithoutCost: false`. No sale la pregunta, el servidor rechaza
+  `without_cost`, y los avisos de "sin costo" de Finanzas y Radiografía siguen contando todo costo 0. Se trae solo
+  para que el código siga igual en las dos tiendas. Sin migración.
+- Pruebas: YBMOTOCOM 399 OK + 1 saltada (solo aplica con la marca apagada), YJBMOTOCOM 392 OK + 5 saltadas (solo aplican con la marca encendida); `tsc`, lint y
+  `next build` OK en las dos.
