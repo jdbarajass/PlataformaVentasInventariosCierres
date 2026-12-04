@@ -194,8 +194,8 @@ export function LoanSaleDialog({
           <div className="space-y-2 rounded-lg border p-3">
             <p className="text-sm font-medium">¿Cómo se anota?</p>
             <div className="flex gap-2">
-              <Button size="sm" variant={soloGanancia === false ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setSoloGanancia(false)}>Costo y venta</Button>
-              <Button size="sm" variant={soloGanancia === true ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setSoloGanancia(true)}>Solo ganancia</Button>
+              <Button size="sm" variant={soloGanancia === false ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => { setSoloGanancia(false); setError('') }}>Costo y venta</Button>
+              <Button size="sm" variant={soloGanancia === true ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => { setSoloGanancia(true); setError('') }}>Solo ganancia</Button>
             </div>
             <p className="text-xs text-muted-foreground">
               {soloGanancia === true
@@ -344,7 +344,7 @@ export function LoanCloseDialog({
     <label
       className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${method === value ? 'border-primary bg-primary/5' : ''} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
     >
-      <input type="radio" name="close-method" className="mt-1" checked={method === value} disabled={disabled} onChange={() => setMethod(value)} />
+      <input type="radio" name="close-method" className="mt-1" checked={method === value} disabled={disabled} onChange={() => { setMethod(value); setError('') }} />
       <span>
         <span className="block font-medium">{title}</span>
         <span className="block text-xs text-muted-foreground">{detail}</span>
@@ -374,8 +374,8 @@ export function LoanCloseDialog({
                 : 'Solo si además le entregaste mercancía nuestra.'}
           </p>
           <div className="flex gap-2">
-            <Button size="sm" variant={inInventory === 'yes' ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setInInventory('yes')}>Sí, descontar</Button>
-            <Button size="sm" variant={inInventory === 'no' ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setInInventory('no')}>No, dejarlo igual</Button>
+            <Button size="sm" variant={inInventory === 'yes' ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => { setInInventory('yes'); setError('') }}>Sí, descontar</Button>
+            <Button size="sm" variant={inInventory === 'no' ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => { setInInventory('no'); setError('') }}>No, dejarlo igual</Button>
           </div>
           {inInventory === 'yes' && (
             <Field label="Cantidad">
@@ -403,7 +403,7 @@ export function LoanCloseDialog({
                         key={r.key}
                         type="button"
                         className="block w-full rounded-lg p-2 text-left text-sm hover:bg-muted touch:py-3"
-                        onClick={() => { setPicked({ productId: r.productId, variantId: r.variantId, label: r.label }); setQuery(''); setResults([]) }}
+                        onClick={() => { setPicked({ productId: r.productId, variantId: r.variantId, label: r.label }); setQuery(''); setResults([]); setError('') }}
                       >
                         {r.label}
                       </button>
