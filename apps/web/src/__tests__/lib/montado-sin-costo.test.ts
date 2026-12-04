@@ -23,15 +23,14 @@ function fakeSupabase() {
 }
 
 describe('montado sin costo — reglas', () => {
-  it('está encendido en YBMOTOCOM', () => {
-    expect(BRAND.allowMountedWithoutCost).toBe(true)
-    expect(MOUNTED_WITHOUT_COST_ENABLED).toBe(true)
+  it('sale de la marca de la tienda (YBMOTOCOM true, YJBMOTOCOM false)', () => {
+    expect(MOUNTED_WITHOUT_COST_ENABLED).toBe(BRAND.allowMountedWithoutCost)
   })
 
   it('costo efectivo: solo un montado "Sin costo" queda en 0', () => {
-    expect(effectiveCostCents({ is_mounted: true, without_cost: true, cost_cents: 500 })).toBe(0)
-    expect(effectiveCostCents({ is_mounted: true, without_cost: false, cost_cents: 500 })).toBe(500)
-    expect(effectiveCostCents({ is_mounted: false, without_cost: true, cost_cents: 500 })).toBe(500)
+    expect(effectiveCostCents({ is_mounted: true, without_cost: true, cost_cents: 500 }, true)).toBe(0)
+    expect(effectiveCostCents({ is_mounted: true, without_cost: false, cost_cents: 500 }, true)).toBe(500)
+    expect(effectiveCostCents({ is_mounted: false, without_cost: true, cost_cents: 500 }, true)).toBe(500)
     expect(effectiveCostCents({ is_mounted: true, without_cost: true, cost_cents: 500 }, false)).toBe(500)
   })
 
@@ -41,24 +40,34 @@ describe('montado sin costo — reglas', () => {
       { is_mounted: true, without_cost: false, cost_cents: 1 },
       { is_mounted: true, cost_cents: 1 },
     ]
-    expect(pendingMountedCostChoice(lines)).toBe(2)
-    expect(pendingMountedCostChoice(lines.slice(0, 2))).toBe(-1)
+    expect(pendingMountedCostChoice(lines, true)).toBe(2)
+    expect(pendingMountedCostChoice(lines.slice(0, 2), true)).toBe(-1)
     expect(pendingMountedCostChoice(lines, false)).toBe(-1) // YJBMOTOCOM no pregunta
   })
 
   it('reconoce una venta guardada "Sin costo" (montado con costo 0)', () => {
-    expect(isMountedWithoutCost({ is_mounted: true, cost_cents: 0 })).toBe(true)
-    expect(isMountedWithoutCost({ is_mounted: true, cost_cents: 70_000_00 })).toBe(false)
-    expect(isMountedWithoutCost({ is_mounted: false, cost_cents: 0 })).toBe(false)
+    expect(isMountedWithoutCost({ is_mounted: true, cost_cents: 0 }, true)).toBe(true)
+    expect(isMountedWithoutCost({ is_mounted: true, cost_cents: 70_000_00 }, true)).toBe(false)
+    expect(isMountedWithoutCost({ is_mounted: false, cost_cents: 0 }, true)).toBe(false)
     expect(isMountedWithoutCost({ is_mounted: true, cost_cents: 0 }, false)).toBe(false)
   })
 
-  it('el aviso del gasto "Montado" dice que no se anote si se vendió sin costo', () => {
+  it.runIf(MOUNTED_WITHOUT_COST_ENABLED)('el aviso del gasto "Montado" dice que no se anote si se vendió sin costo', () => {
     expect(expenseCategoryNote('Montado')).toMatch(/Sin costo.*no anotes este gasto/)
   })
 })
 
-describe('resolveSale — montado sin costo', () => {
+describe.skipIf(MOUNTED_WITHOUT_COST_ENABLED)('tienda sin "Sin costo" (YJBMOTOCOM)', () => {
+  it('resolveSale rechaza "sin costo" aunque sea montado', async () => {
+    await expect(
+      resolveSale(fakeSupabase(), [{ product_id: 'p1', qty: 1, price_cents: 100_000_00, is_mounted: true, without_cost: true }], [
+        { method: 'cash', amount_cents: 100_000_00 },
+      ])
+    ).rejects.toThrow(/Solo un producto montado se puede vender sin costo/)
+  })
+})
+
+describe.runIf(MOUNTED_WITHOUT_COST_ENABLED)('resolveSale — montado sin costo', () => {
   it('guarda costo 0 en el montado "Sin costo" del catálogo y fuera de catálogo; el resto con su costo', async () => {
     const { resolvedItems, total_cents } = await resolveSale(
       fakeSupabase(),
@@ -83,7 +92,7 @@ describe('resolveSale — montado sin costo', () => {
   })
 })
 
-describe('Finanzas — el montado "Sin costo" suma toda su venta a la utilidad y no sale como costo olvidado', () => {
+describe.runIf(MOUNTED_WITHOUT_COST_ENABLED)('Finanzas — el montado "Sin costo" suma toda su venta a la utilidad y no sale como costo olvidado', () => {
   it('ejemplo de la tienda: cliente paga $100.000, al otro local $70.000, se anota $30.000 sin costo', () => {
     const s = buildIncomeStatement({
       orders: [
@@ -104,7 +113,7 @@ describe('Finanzas — el montado "Sin costo" suma toda su venta a la utilidad y
   })
 })
 
-describe('POST /api/pos/sales — ítem fuera de catálogo montado "Sin costo"', () => {
+describe.runIf(MOUNTED_WITHOUT_COST_ENABLED)('POST /api/pos/sales — ítem fuera de catálogo montado "Sin costo"', () => {
   beforeEach(() => {
     vi.resetModules()
   })
