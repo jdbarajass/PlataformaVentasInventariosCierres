@@ -3751,4 +3751,4 @@ Commit `5b20ea9` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
 - Pruebas: YBMOTOCOM 407 OK + 2 saltadas, YJBMOTOCOM 400 OK + 6 saltadas; `tsc`, lint y `next build` OK en las dos.
 - [x] 00077 corrida por el usuario el 2026-12-04 en esta base (`agwjqetdlgmqtnepaqzj`) y en la de YBMOTOCOM
   ("Success. No rows returned").
-- [ ] Verificar con `scripts/verificar-migracion-00077.sql` (una fila, todo en true), push y prueba en vivo.
+- [x] Verificado con `scripts/verificar-migracion-00077.sql` (2026-12-04): todo en true (0 gastos de préstamos, 0 deudas con inventario). Push hecho. En vivo: el servidor rechaza «Solo ganancia» ("Esta tienda no permite vender sin costo"); el resto del flujo se probó en vivo en YBMOTOCOM (mismo código).
