@@ -3720,3 +3720,15 @@ Commits `f25da1d` y `c6a6d94` de YBMOTOCOM, traídos con `git cherry-pick -x` (a
   para que el código siga igual en las dos tiendas. Sin migración.
 - Pruebas: YBMOTOCOM 399 OK + 1 saltada (solo aplica con la marca apagada), YJBMOTOCOM 392 OK + 5 saltadas (solo aplican con la marca encendida); `tsc`, lint y
   `next build` OK en las dos.
+
+## 130. Montado: "Costo y venta" / "Solo ganancia" y corrección de la auditoría (2026-12-04)
+
+Commits `4fbd4a0` y `d1af8b5` de YBMOTOCOM, traídos con `git cherry-pick -x` (autor jdbarajass; conflicto solo de
+imports en Registrar Venta).
+- Los botones del montado se llaman "Costo y venta" / "Solo ganancia" (antes "Con costo" / "Sin costo").
+- Corregido (auditoría): en YBMOTOCOM un producto fuera de catálogo "Solo ganancia" no dejaba cobrar ("no tiene
+  costo"). Regla nueva `manualLineMissingCost` en `lib/montado-sin-costo.ts`, con prueba. En la tienda que no lo
+  permite, el servidor responde "Esta tienda no permite vender sin costo".
+- **Aquí sigue sin verse ni aplicarse** (`allowMountedWithoutCost: false`). Código idéntico a YBMOTOCOM salvo lo de
+  siempre (NU/Datáfono, `brand.ts`, comentarios).
+- Pruebas: YBMOTOCOM 400 OK + 1 saltada, YJBMOTOCOM 393 OK + 5 saltadas; `tsc`, lint y `next build` OK en las dos.
