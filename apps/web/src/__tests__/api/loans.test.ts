@@ -249,6 +249,7 @@ describe('DELETE /api/loans/[id]', () => {
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
 const ACCOUNT_ID = '22222222-2222-4222-8222-222222222222'
+const VARIANT_ID = '33333333-3333-4333-8333-333333333333'
 const pendingLent = { id: 'loan-1', product_id: PRODUCT_ID, variant_id: null, product_title: 'Casco', warehouse: 'EDEN', direction: 'lent', status: 'pending', sale_order_id: null }
 
 describe('POST /api/loans/[id]/charge (Cobrar)', () => {
@@ -349,6 +350,43 @@ describe('POST /api/loans/[id]/sell (Lo vendí)', () => {
     // Montado (00075): el producto es de otro local, no da comisión.
     expect(item).toMatchObject({ product_id: null, variant_id: null, product_title: 'Casco', cost_cents: 25000000, is_mounted: true })
   })
+  it.runIf(BRAND.allowMountedWithoutCost)('"Solo ganancia": costo 0, sin pedir costo, y cierra la deuda como pagada por fuera', async () => {
+    const { client } = createSupabaseMock({
+      loans: { data: { ...pendingLent, direction: 'borrowed', product_id: null }, error: null },
+      store_settings: { data: { pos_commission_rates: {} }, error: null },
+    })
+    createAuthenticatedClientMock.mockReturnValue(client)
+    const service = createSupabaseMock({}, {
+      sell_borrowed_loan: { data: { id: 'loan-1', sale_order_id: 'o3' }, error: null },
+    })
+    getServiceSupabaseMock.mockReturnValue(service.client)
+
+    const { POST } = await import('@/app/api/loans/[id]/sell/route')
+    const res = await POST(
+      buildRequest({ price_cents: 3000000, payment: { method: 'cash' }, without_cost: true }),
+      { params: Promise.resolve({ id: 'loan-1' }) }
+    )
+
+    expect(res.status).toBe(200)
+    const args = service.calls['rpc.sell_borrowed_loan'][0][0]
+    expect(args.p_paid_outside).toBe(true)
+    expect(args.p_items[0]).toMatchObject({ cost_cents: 0, is_mounted: true })
+  })
+
+  it.skipIf(BRAND.allowMountedWithoutCost)('"Solo ganancia" se rechaza en la tienda que no lo permite', async () => {
+    const { client } = createSupabaseMock({ loans: { data: { ...pendingLent, direction: 'borrowed' }, error: null } })
+    createAuthenticatedClientMock.mockReturnValue(client)
+    const service = createSupabaseMock({})
+    getServiceSupabaseMock.mockReturnValue(service.client)
+
+    const { POST } = await import('@/app/api/loans/[id]/sell/route')
+    const res = await POST(
+      buildRequest({ price_cents: 3000000, payment: { method: 'cash' }, without_cost: true }),
+      { params: Promise.resolve({ id: 'loan-1' }) }
+    )
+    expect(res.status).toBe(400)
+    expect(service.client.rpc).not.toHaveBeenCalled()
+  })
 })
 
 describe('POST /api/loans/[id]/close (Cerrar deuda)', () => {
@@ -402,6 +440,64 @@ describe('POST /api/loans/[id]/close (Cerrar deuda)', () => {
 
     expect(res.status).toBe(200)
     expect(service.calls['rpc.close_borrowed_loan'][0][0]).toMatchObject({ p_method: 'restock_unit', p_product_id: PRODUCT_ID, p_amount_cents: null })
+  })
+
+  it('pagar en plata descontando del inventario manda producto, talla y cantidad', async () => {
+    const service = createSupabaseMock(
+      { accounts: { data: { name: 'Efectivo', balance_cents: 100000000 }, error: null } },
+      { close_borrowed_loan: { data: { id: 'loan-1', status: 'charged' }, error: null } }
+    )
+    getServiceSupabaseMock.mockReturnValue(service.client)
+
+    const { POST } = await import('@/app/api/loans/[id]/close/route')
+    const res = await POST(
+      buildRequest({ method: 'money', amount_cents: 3500000, account_id: ACCOUNT_ID, stock_product_id: PRODUCT_ID, stock_variant_id: VARIANT_ID, stock_qty: 2 }),
+      { params: Promise.resolve({ id: 'loan-1' }) }
+    )
+
+    expect(res.status).toBe(200)
+    expect(service.calls['rpc.close_borrowed_loan'][0][0]).toMatchObject({
+      p_method: 'money', p_product_id: PRODUCT_ID, p_variant_id: VARIANT_ID, p_stock_qty: 2,
+    })
+  })
+
+  it('sin descontar del inventario no manda p_stock_qty (sirve con la función de antes)', async () => {
+    const service = createSupabaseMock({}, { close_borrowed_loan: { data: { id: 'loan-1', status: 'returned' }, error: null } })
+    getServiceSupabaseMock.mockReturnValue(service.client)
+
+    const { POST } = await import('@/app/api/loans/[id]/close/route')
+    await POST(buildRequest({ method: 'same_unit' }), { params: Promise.resolve({ id: 'loan-1' }) })
+
+    const args = service.calls['rpc.close_borrowed_loan'][0][0]
+    expect(args).not.toHaveProperty('p_stock_qty')
+    expect(args.p_product_id).toBeNull()
+  })
+
+  it('cantidad a descontar sin producto responde 400', async () => {
+    const service = createSupabaseMock({})
+    getServiceSupabaseMock.mockReturnValue(service.client)
+
+    const { POST } = await import('@/app/api/loans/[id]/close/route')
+    const res = await POST(buildRequest({ method: 'same_unit', stock_qty: 1 }), { params: Promise.resolve({ id: 'loan-1' }) })
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/Elige el producto/)
+    expect(service.client.rpc).not.toHaveBeenCalled()
+  })
+
+  it('inventario insuficiente (regla de la base) responde 400 con el mensaje', async () => {
+    const service = createSupabaseMock({}, {
+      close_borrowed_loan: { data: null, error: { message: 'Solo hay 1 unidades de ese producto en el inventario' } },
+    })
+    getServiceSupabaseMock.mockReturnValue(service.client)
+
+    const { POST } = await import('@/app/api/loans/[id]/close/route')
+    const res = await POST(
+      buildRequest({ method: 'same_unit', stock_product_id: PRODUCT_ID, stock_qty: 3 }),
+      { params: Promise.resolve({ id: 'loan-1' }) }
+    )
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/Solo hay/)
   })
 
   it('una regla de la base (ej. ya se vendió) responde 400 con el mensaje', async () => {

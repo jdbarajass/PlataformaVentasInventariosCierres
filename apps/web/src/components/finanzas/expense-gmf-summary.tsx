@@ -73,6 +73,12 @@ const GMF_SOURCE_LABEL: Record<GmfSource, string> = {
  * préstamo (migración 00063). Ese gasto no se edita (su valor sale de la
  * fórmula); si no debía cobrarse, se elimina y la plata vuelve a la cuenta.
  */
+/** Gasto creado al pagar una deuda de Préstamos (00077): no se edita ni se borra desde Gastos. */
+export function loanExpenseNote(e: { loan_id?: string | null; parent_expense_id?: string | null }): string | null {
+  if (!e.loan_id || e.parent_expense_id) return null
+  return 'Pago de una deuda de Préstamos: se registró al cerrar la deuda (no se edita ni se borra aquí).'
+}
+
 export function gmfSourceNote(e: { gmf_source?: GmfSource | string | null }): string | null {
   if (!e.gmf_source) return null
   const label = GMF_SOURCE_LABEL[e.gmf_source as GmfSource] || ''

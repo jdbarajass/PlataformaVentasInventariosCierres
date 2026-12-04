@@ -31,14 +31,17 @@ interface Loan {
   created_at: string
   sale_order_id: string | null
   sale_order: { order_number: string } | null
-  close_method: 'same_unit' | 'restock_unit' | 'money' | null
+  close_method: 'same_unit' | 'restock_unit' | 'money' | 'paid_outside' | null
   paid_cents: number | null
+  /** Unidades descontadas del inventario al cerrar la deuda (00077). */
+  close_stock_qty?: number | null
 }
 
 const closeMethodLabels: Record<NonNullable<Loan['close_method']>, string> = {
   same_unit: 'Se devolvió la misma unidad',
   restock_unit: 'Se devolvió una igual de surtido',
-  money: 'Pagado en plata',
+  money: 'Pagado en plata (gasto «Montado» en Ventas del Día)',
+  paid_outside: 'Vendido «Solo ganancia»: al otro local se le pagó al momento',
 }
 
 interface ProductResult {
@@ -592,6 +595,7 @@ function PrestamosContent() {
                       {loan.sale_order && loan.close_method && ' · '}
                       {loan.close_method && closeMethodLabels[loan.close_method]}
                       {loan.close_method === 'money' && loan.paid_cents ? ` (${formatPrice(loan.paid_cents)})` : ''}
+                      {loan.close_stock_qty ? ` · Se descontaron ${loan.close_stock_qty} del inventario` : ''}
                     </p>
                   )}
                 </div>
@@ -626,7 +630,7 @@ function PrestamosContent() {
                       </Button>
                     </>
                   )}
-                  {loan.status === 'returned' && (!loan.close_method || loan.close_method === 'same_unit') && (
+                  {loan.status === 'returned' && (!loan.close_method || loan.close_method === 'same_unit') && !loan.close_stock_qty && (
                     <Button size="sm" variant="outline" className="rounded-lg touch:h-11" onClick={() => handleStatusChange(loan, 'pending')}>
                       <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reabrir
                     </Button>
@@ -637,7 +641,7 @@ function PrestamosContent() {
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     {/* Con venta o pago registrado no se borra (se perdería el rastro de esa plata). */}
-                    {!loan.sale_order_id && loan.close_method !== 'money' && loan.close_method !== 'restock_unit' && (
+                    {!loan.sale_order_id && loan.close_method !== 'money' && loan.close_method !== 'restock_unit' && !loan.close_stock_qty && (
                       <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Eliminar préstamo" onClick={() => setDeleteLoan(loan)}>
                         <Trash2 className="h-3.5 w-3.5 text-red-500" />
                       </Button>

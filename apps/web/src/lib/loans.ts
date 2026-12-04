@@ -4,6 +4,9 @@ import { z } from 'zod'
 // Préstamos entre locales (migración 00062): prestar y devolver no mueven
 // inventario; cobrar un préstamo crea una venta de mostrador; lo que nos
 // prestan se puede vender (ítem manual) y luego se cierra la deuda.
+// 00077: pagar una deuda en plata crea un gasto "Montado" (sale en Ventas del
+// Día y lo resta Cierres); al cerrarla se puede descontar inventario (producto,
+// talla y cantidad); "Lo vendí" con "Solo ganancia" cierra la deuda al vender.
 
 export const loanPaymentSchema = z.object({
   method: z.enum(['card', 'transfer', 'wallet', 'cash', 'nequi', 'nu', 'qr', 'daviplata', 'other', 'addi', 'sistecredito']),
@@ -21,6 +24,9 @@ export const loanSaleSchema = z.object({
   variant_id: z.string().uuid().optional().nullable(),
   payment: loanPaymentSchema,
   created_at: z.string().datetime().optional(),
+  // Solo "Lo vendí" y solo donde la tienda lo permite (lib/montado-sin-costo.ts):
+  // venta por lo que queda en la tienda, costo 0; la deuda se cierra al vender.
+  without_cost: z.boolean().optional().default(false),
 })
 
 export interface LoanRow {
@@ -77,5 +83,6 @@ export function isLoanRuleError(message: string | undefined): boolean {
     'no está pendiente', 'ya está cerrada', 'ya se vendió', 'cancela la venta', 'Cobrar',
     'no se puede', 'talla', 'Escribe cuánto', 'no debe tocar', 'Solo se', 'no encontrad',
     'suma de los pagos', 'Forma de cierre', 'debe tener una cuenta', 'ya está cancelada',
+    'Solo hay', 'Elige el producto', 'negativa', 'Solo ganancia', 'no permite vender sin costo',
   ].some((s) => message.includes(s))
 }

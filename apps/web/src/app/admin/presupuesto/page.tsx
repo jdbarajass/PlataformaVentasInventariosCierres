@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Textarea } from '@/components/ui/textarea'
-import { ExpenseGmfSummary, expenseBreakdown, gmfSourceNote } from '@/components/finanzas/expense-gmf-summary'
+import { ExpenseGmfSummary, expenseBreakdown, gmfSourceNote, loanExpenseNote } from '@/components/finanzas/expense-gmf-summary'
 import { useAuth } from '@/lib/auth-context'
 import { useToast } from '@/components/ui/use-toast'
 import { cn } from '@/lib/utils'
@@ -36,6 +36,8 @@ interface Expense {
   parent_expense_id?: string | null
   /** 4x1000 automático de un abono, transferencia o préstamo (00063). */
   gmf_source?: string | null
+  /** Pago de una deuda de Préstamos (00077). */
+  loan_id?: string | null
 }
 
 interface Account {
@@ -499,6 +501,9 @@ export default function PresupuestoPage() {
                     {gmfSourceNote(e) && (
                       <p className="text-xs text-amber-700 dark:text-amber-400">{gmfSourceNote(e)}</p>
                     )}
+                    {loanExpenseNote(e) && (
+                      <p className="text-xs text-violet-700 dark:text-violet-300">{loanExpenseNote(e)}</p>
+                    )}
                     {e.notes && (
                       <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">Obs.: {e.notes}</p>
                     )}
@@ -506,7 +511,7 @@ export default function PresupuestoPage() {
                   <div className="flex shrink-0 items-center gap-3">
                     <p className="font-bold">{formatPrice(e.amount_cents + Number(e.gmf_cents || 0))}</p>
                     {/* Borrar gastos es solo de admin (el API también lo exige). */}
-                    {userProfile?.role === 'admin' && (
+                    {userProfile?.role === 'admin' && !e.loan_id && (
                       <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Eliminar gasto" onClick={() => handleDeleteExpense(e)}>
                         <Trash2 className="h-3.5 w-3.5 text-red-500" />
                       </Button>

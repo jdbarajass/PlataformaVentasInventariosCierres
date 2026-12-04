@@ -8,11 +8,15 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { bogotaDateStr, bogotaTimeStr, bogotaToISO } from '@/lib/bogota-time'
 import { ExpenseGmfSummary } from '@/components/finanzas/expense-gmf-summary'
 import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
+import { MOUNTED_WITHOUT_COST_ENABLED } from '@/lib/montado-sin-costo'
 
 // Diálogos de Préstamos (migración 00062):
 //   - LoanSaleDialog: "Cobrar" (Nos deben) y "Lo vendí" (Debemos). Crea una
 //     venta de mostrador con un solo pago por el valor que se digite.
-//   - LoanCloseDialog: "Cerrar deuda" (Debemos), de tres formas.
+//   - LoanCloseDialog: "Cerrar deuda" (Debemos), de tres formas; en todas se
+//     pregunta si se descuenta algo del inventario (producto, talla y
+//     cantidad). "Le pagué en plata" queda como gasto "Montado" en Ventas del
+//     Día (00077).
 //   - LoanDeleteDialog: pregunta si el producto ya se devolvió antes de borrar.
 
 export interface LoanForDialog {
@@ -115,6 +119,11 @@ export function LoanSaleDialog({
   const [variantId, setVariantId] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // "Lo vendí" (solo donde la tienda lo permite): "Costo y venta" (false) o
+  // "Solo ganancia" (true); null = sin escoger. Ver lib/montado-sin-costo.ts.
+  const askCost = !isCharge && MOUNTED_WITHOUT_COST_ENABLED
+  const [soloGanancia, setSoloGanancia] = useState<boolean | null>(null)
+  const sinCosto = askCost && soloGanancia === true
 
   // Préstamo de un producto con tallas registrado sin talla: hay que elegirla
   // para que la venta descuente la talla correcta.
@@ -129,15 +138,16 @@ export function LoanSaleDialog({
 
   // Costo: fuera de catálogo siempre se escribe. En "Lo vendí" con producto
   // de catálogo se trae del catálogo y solo el admin puede corregirlo.
-  const costRequired = !loan.product_id
-  const showCost = costRequired || (!isCharge && canViewCost)
+  const costRequired = !loan.product_id && !sinCosto
+  const showCost = !sinCosto && (costRequired || (!isCharge && canViewCost))
   const account = accountForMethod(accounts, method)
 
   const submit = async () => {
     setError('')
     const priceCents = Math.round(Number(price || 0) * 100)
-    const costCents = cost ? Math.round(Number(cost) * 100) : null
-    if (priceCents <= 0) return setError('Escribe el valor de venta')
+    const costCents = cost && !sinCosto ? Math.round(Number(cost) * 100) : null
+    if (askCost && soloGanancia === null) return setError('Escoge «Costo y venta» o «Solo ganancia»')
+    if (priceCents <= 0) return setError(sinCosto ? 'Escribe lo que queda en la tienda' : 'Escribe el valor de venta')
     if (costRequired && !costCents) return setError('Escribe el costo del producto')
     if (needsSize && sizes.length > 0 && !variantId) return setError('Elige la talla')
     // Toda venta entra a una cuenta (00068).
@@ -153,11 +163,18 @@ export function LoanSaleDialog({
           variant_id: variantId || null,
           payment: { method, account_id: account?.id || null },
           created_at: bogotaToISO(date, bogotaTimeStr(new Date())),
+          without_cost: sinCosto,
         }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(body.error || 'No se pudo registrar la venta')
-      onDone(isCharge ? `Préstamo cobrado: se registró la venta a ${loan.warehouse}.` : 'Venta registrada. La deuda sigue abierta hasta que la cierres.')
+      onDone(
+        isCharge
+          ? `Préstamo cobrado: se registró la venta a ${loan.warehouse}.`
+          : sinCosto
+            ? `Venta registrada por la ganancia y deuda con ${loan.warehouse} cerrada (se le pagó al momento).`
+            : 'Venta registrada. La deuda sigue abierta hasta que la cierres.'
+      )
     } catch (e: any) {
       setError(e.message)
     } finally {
@@ -170,9 +187,25 @@ export function LoanSaleDialog({
       <p className="mb-4 text-sm text-muted-foreground">
         {isCharge
           ? <>«{loan.product_title}» — {loan.warehouse} lo paga. Se registra como venta y ahí sí baja del inventario.</>
-          : <>«{loan.product_title}», prestado por {loan.warehouse}. Entra como venta, sin tocar nuestro inventario. La deuda con {loan.warehouse} sigue abierta.</>}
+          : <>«{loan.product_title}», prestado por {loan.warehouse}. Entra como venta montada, sin tocar nuestro inventario.</>}
       </p>
       <div className="space-y-3">
+        {askCost && (
+          <div className="space-y-2 rounded-lg border p-3">
+            <p className="text-sm font-medium">¿Cómo se anota?</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant={soloGanancia === false ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setSoloGanancia(false)}>Costo y venta</Button>
+              <Button size="sm" variant={soloGanancia === true ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setSoloGanancia(true)}>Solo ganancia</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {soloGanancia === true
+                ? `Solo ganancia: escribe solo lo que queda en la tienda (ej. el cliente paga $100.000 y a ${loan.warehouse} se le entregan $70.000 al momento → $30.000). La deuda se cierra sola; no anotes gasto «Montado».`
+                : soloGanancia === false
+                  ? `Costo y venta: escribe lo que pagó el cliente. La deuda sigue abierta: cuando le pagues a ${loan.warehouse}, usa «Cerrar deuda» (queda como gasto en Ventas del Día).`
+                  : 'Escoge una opción.'}
+            </p>
+          </div>
+        )}
         {needsSize && sizes.length > 0 && (
           <Field label="Talla">
             <select value={variantId} onChange={(e) => setVariantId(e.target.value)} className={selectClass}>
@@ -181,8 +214,8 @@ export function LoanSaleDialog({
             </select>
           </Field>
         )}
-        <Field label="Valor de venta">
-          <MoneyInput value={price} onChange={setPrice} placeholder="0" className="rounded-lg" autoFocus />
+        <Field label={sinCosto ? 'Lo que queda en la tienda (ganancia)' : 'Valor de venta'}>
+          <MoneyInput value={price} onChange={setPrice} placeholder="0" className="rounded-lg" autoFocus={!askCost} />
         </Field>
         {showCost && (
           <Field
@@ -192,7 +225,7 @@ export function LoanSaleDialog({
             <MoneyInput value={cost} onChange={setCost} placeholder="0" className="rounded-lg" />
           </Field>
         )}
-        {!showCost && <p className="text-xs text-muted-foreground">El costo se toma del producto.</p>}
+        {!showCost && !sinCosto && <p className="text-xs text-muted-foreground">El costo se toma del producto.</p>}
         <Field label="Método de pago" hint={account ? `Entra a la cuenta ${account.name}` : 'No hay una cuenta para este método: la venta queda sin cuenta.'}>
           <select value={method} onChange={(e) => setMethod(e.target.value as Method)} className={selectClass}>
             {(Object.keys(methodLabels) as Method[]).map((m) => <option key={m} value={m}>{methodLabels[m]}</option>)}
@@ -236,7 +269,9 @@ export function LoanCloseDialog({
 }) {
   const sold = !!loan.sale_order_id
   const [method, setMethod] = useState<CloseMethod | ''>(sold ? '' : 'same_unit')
+  // ¿Se descuenta algo del inventario? Se pregunta en las tres formas (00077).
   const [inInventory, setInInventory] = useState<'' | 'yes' | 'no'>('')
+  const [stockQty, setStockQty] = useState('1')
   const [picked, setPicked] = useState<PickedProduct | null>(
     loan.product_id ? { productId: loan.product_id, variantId: loan.variant_id, label: loan.product_title } : null
   )
@@ -264,24 +299,24 @@ export function LoanCloseDialog({
   const submit = async () => {
     setError('')
     if (!method) return setError('Elige cómo cerraste la deuda')
+    if (!inInventory) return setError('Responde si se descuenta algo del inventario')
+    const qty = inInventory === 'yes' ? Math.floor(Number(stockQty || 0)) : 0
+    if (inInventory === 'yes') {
+      if (!picked) return setError('Elige el producto (y la talla) que se descuenta del inventario')
+      if (!(qty >= 1)) return setError('Escribe cuántas unidades se descuentan (1 o más)')
+    }
     const when = bogotaToISO(date, bogotaTimeStr(new Date()))
+    const stock = inInventory === 'yes'
+      ? { stock_product_id: picked!.productId, stock_variant_id: picked!.variantId, stock_qty: qty }
+      : {}
     let body: Record<string, unknown>
-    if (method === 'same_unit') {
-      body = { method, date: when }
-    } else if (method === 'restock_unit') {
-      if (!inInventory) return setError('Responde si ese producto ya está ingresado en el inventario')
-      if (inInventory === 'yes' && !picked) return setError('Elige el producto (y la talla) que devolviste')
-      body = {
-        method,
-        product_id: inInventory === 'yes' ? picked!.productId : null,
-        variant_id: inInventory === 'yes' ? picked!.variantId : null,
-        date: when,
-      }
-    } else {
+    if (method === 'money') {
       const cents = Math.round(Number(amount || 0) * 100)
       if (cents <= 0) return setError('Escribe cuánto le pagaste')
       if (!confirmSinCuenta(accountId)) return
-      body = { method, amount_cents: cents, account_id: accountId || null, apply_gmf: applyGmf, date: when }
+      body = { method, amount_cents: cents, account_id: accountId || null, apply_gmf: applyGmf, date: when, ...stock }
+    } else {
+      body = { method, date: when, ...stock }
     }
     try {
       setSaving(true)
@@ -292,12 +327,11 @@ export function LoanCloseDialog({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'No se pudo cerrar la deuda')
+      const stockMsg = qty > 0 ? ` Se ${qty === 1 ? 'descontó 1 unidad' : `descontaron ${qty} unidades`} del inventario.` : ''
       onDone(
         method === 'money'
-          ? `Deuda pagada a ${loan.warehouse}.`
-          : method === 'restock_unit' && inInventory === 'yes'
-            ? 'Deuda cerrada. Se descontó 1 unidad del inventario.'
-            : 'Deuda cerrada.'
+          ? `Deuda pagada a ${loan.warehouse}: quedó como gasto «Montado» en Ventas del Día.${stockMsg}`
+          : `Deuda cerrada.${stockMsg}`
       )
     } catch (e: any) {
       setError(e.message)
@@ -325,17 +359,29 @@ export function LoanCloseDialog({
       </p>
       <div className="space-y-2">
         {option('same_unit', 'Le devolví su misma unidad', sold ? 'No aplica: ese producto ya se vendió.' : 'Se cierra y no pasa nada más.', sold)}
-        {option('restock_unit', 'Le devolví una igual que me llegó de surtido', 'Si ya está ingresada al inventario, baja 1.')}
-        {option('money', 'Le pagué en plata', 'Sale de la cuenta como pago a proveedor (no es gasto). Si la cuenta no es efectivo, el 4x1000 va aparte como gasto bancario.')}
+        {option('restock_unit', 'Le devolví una igual que me llegó de surtido', 'Si ya está ingresada al inventario, se descuenta abajo.')}
+        {option('money', 'Le pagué en plata', 'Escoge de qué cuenta salió: queda como gasto «Montado» en Ventas del Día (Cierres lo resta si fue en efectivo). No baja la utilidad: es el costo de lo vendido. Si la cuenta no es efectivo, el 4x1000 va aparte.')}
       </div>
 
-      {method === 'restock_unit' && (
+      {method && (
         <div className="mt-4 space-y-3 rounded-lg border p-3">
-          <p className="text-sm font-medium">¿Ese producto ya está ingresado en el inventario?</p>
+          <p className="text-sm font-medium">¿Se descuenta algo del inventario?</p>
+          <p className="text-xs text-muted-foreground">
+            {method === 'same_unit'
+              ? 'Normalmente no: la unidad era de ellos y no estaba en nuestro inventario.'
+              : method === 'restock_unit'
+                ? 'Sí, si la unidad que le entregaste ya estaba ingresada en nuestro inventario.'
+                : 'Solo si además le entregaste mercancía nuestra.'}
+          </p>
           <div className="flex gap-2">
-            <Button size="sm" variant={inInventory === 'yes' ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setInInventory('yes')}>Sí, bajarlo 1</Button>
+            <Button size="sm" variant={inInventory === 'yes' ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setInInventory('yes')}>Sí, descontar</Button>
             <Button size="sm" variant={inInventory === 'no' ? 'default' : 'outline'} className="flex-1 rounded-lg touch:h-11" onClick={() => setInInventory('no')}>No, dejarlo igual</Button>
           </div>
+          {inInventory === 'yes' && (
+            <Field label="Cantidad">
+              <Input type="number" min="1" inputMode="numeric" value={stockQty} onChange={(e) => setStockQty(e.target.value)} className="w-28 rounded-lg" aria-label="Cantidad a descontar del inventario" />
+            </Field>
+          )}
           {inInventory === 'yes' && (
             picked && !query ? (
               <div className="flex items-center justify-between rounded-lg border p-2 text-sm">

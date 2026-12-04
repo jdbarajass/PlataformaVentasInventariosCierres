@@ -10,6 +10,7 @@ const GMF_CHILD_ERROR = 'Este 4x1000 se cobró automáticamente: se corrige o el
 // 4x1000 de un abono a factura, una transferencia o un pago de préstamo
 // (migración 00063): su valor sale de la fórmula, no se edita. Si sobra, se
 // elimina y la plata vuelve a la cuenta.
+const LOAN_EXPENSE_ERROR = 'Este gasto es el pago de una deuda de Préstamos: se registró al cerrar la deuda y no se edita ni se borra aquí.'
 const GMF_SOURCE_ERROR = 'Este 4x1000 se cobró automáticamente: no se edita. Si no debía cobrarse, elimínalo y la plata vuelve a la cuenta.'
 
 const updateSchema = z.object({
@@ -69,6 +70,9 @@ export async function PATCH(
     }
     if (current.gmf_source) {
       return NextResponse.json({ error: GMF_SOURCE_ERROR }, { status: 400 })
+    }
+    if (current.loan_id) {
+      return NextResponse.json({ error: LOAN_EXPENSE_ERROR }, { status: 400 })
     }
 
     const currentGmf = Number(current.gmf_cents || 0)
@@ -181,11 +185,16 @@ export async function DELETE(
     const supabase = getServiceSupabase()
     const { data: target } = await supabase
       .from('operating_expenses')
-      .select('id, parent_expense_id')
+      .select('*')
       .eq('id', id)
       .maybeSingle()
     if ((target as any)?.parent_expense_id) {
       return NextResponse.json({ error: GMF_CHILD_ERROR }, { status: 400 })
+    }
+    // Pago de una deuda (00077): borrarlo devolvería la plata a la cuenta y la
+    // deuda seguiría pagada. ('*' para que sirva antes de correr la 00077.)
+    if ((target as any)?.loan_id) {
+      return NextResponse.json({ error: LOAN_EXPENSE_ERROR }, { status: 400 })
     }
 
     const { error } = await (supabase.rpc as any)('delete_operating_expense', {

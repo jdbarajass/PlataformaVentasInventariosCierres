@@ -854,12 +854,13 @@ export interface Database {
           /** Venta creada por "Cobrar" (lent) o "Lo vendí" (borrowed). */
           sale_order_id: string | null
           /** Cómo se cerró una deuda (borrowed). */
-          close_method: 'same_unit' | 'restock_unit' | 'money' | null
+          close_method: 'same_unit' | 'restock_unit' | 'money' | 'paid_outside' | null
           paid_cents: number | null
           paid_account_id: string | null
           /** 4x1000 cobrado al pagar la deuda en plata (migración 00063). */
           paid_gmf_cents: number
           closed_at: string | null
+          close_stock_qty: number
           created_at: string
           updated_at: string
         }
@@ -947,6 +948,7 @@ export interface Database {
           gmf_source_id: string | null
           /** Se ve en Ventas del Día y Cierres; false = anotado en Finanzas (migración 00076). */
           visible_in_daily_sales: boolean
+          loan_id: string | null
           created_at: string
           updated_at: string
         }
@@ -964,6 +966,7 @@ export interface Database {
           gmf_source?: 'supplier_payment' | 'transfer' | 'loan' | null
           gmf_source_id?: string | null
           visible_in_daily_sales?: boolean
+          loan_id?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -979,6 +982,7 @@ export interface Database {
           gmf_source?: 'supplier_payment' | 'transfer' | 'loan' | null
           gmf_source_id?: string | null
           visible_in_daily_sales?: boolean
+          loan_id?: string | null
           updated_at?: string
         }
         Relationships: [

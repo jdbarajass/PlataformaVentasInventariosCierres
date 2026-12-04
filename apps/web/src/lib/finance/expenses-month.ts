@@ -28,6 +28,8 @@ export interface MonthExpense {
   gmf_source?: 'supplier_payment' | 'transfer' | 'loan' | null
   /** false: anotado en Finanzas, no sale en Ventas del Día (migración 00076). */
   visible_in_daily_sales?: boolean
+  /** Pago de una deuda de Préstamos (00077): se maneja desde Préstamos. */
+  loan_id?: string | null
 }
 
 export interface ExpenseRow extends MonthExpense {

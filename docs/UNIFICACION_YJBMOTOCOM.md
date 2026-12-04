@@ -3732,3 +3732,22 @@ imports en Registrar Venta).
 - **Aquí sigue sin verse ni aplicarse** (`allowMountedWithoutCost: false`). Código idéntico a YBMOTOCOM salvo lo de
   siempre (NU/Datáfono, `brand.ts`, comentarios).
 - Pruebas: YBMOTOCOM 400 OK + 1 saltada, YJBMOTOCOM 393 OK + 5 saltadas; `tsc`, lint y `next build` OK en las dos.
+
+## 131. Préstamos "Debemos": pago con gasto, cuentas e inventario — migración 00077 (2026-12-04)
+
+Commit `5b20ea9` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajass; conflicto solo de imports en
+`loan-dialogs.tsx`, donde aquí no se usa `metodos-pago`). **Misma migración en las dos tiendas.**
+- Se encontró que **"Le pagué en plata" solo descontaba la cuenta**: no salía en los gastos de Ventas del Día y
+  Cierres no lo restaba del efectivo esperado. Ahora crea un gasto **"Montado"** visible (con
+  `record_operating_expense`, 4x1000 como hijo) atado al préstamo (`operating_expenses.loan_id`); la cuenta la
+  descuenta el gasto una sola vez. Ese gasto no se edita ni se borra desde Gastos.
+- Al cerrar una deuda, de cualquier forma, se pregunta si se descuenta algo del inventario (producto, talla y
+  cantidad); si no alcanza el stock, no cierra. Queda en `inventory_movements` y `loans.close_stock_qty`; esa deuda no
+  se reabre ni se borra.
+- "Lo vendí" con "Solo ganancia" (`close_method` 'paid_outside') existe en la base de las dos, pero **aquí no se ve ni
+  se acepta** (`allowMountedWithoutCost: false`).
+- `scripts/auditoria-ventas/audit.mjs`: el caso D4 ahora espera el gasto Montado (antes, un movimiento de cuenta del
+  préstamo). 62/62. Batería de la 00077 sobre las migraciones de este repo: 24/24, idempotente.
+- Pruebas: YBMOTOCOM 407 OK + 2 saltadas, YJBMOTOCOM 400 OK + 6 saltadas; `tsc`, lint y `next build` OK en las dos.
+- [ ] **Correr la 00077 en esta base (`agwjqetdlgmqtnepaqzj`) ANTES del push** y verificar con
+  `scripts/verificar-migracion-00077.sql` (una fila, todo en true).

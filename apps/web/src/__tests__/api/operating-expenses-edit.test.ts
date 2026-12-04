@@ -166,3 +166,37 @@ describe('PATCH /api/operating-expenses/[id]', () => {
     expect(res.status).toBe(404)
   })
 })
+
+describe('gasto que es el pago de una deuda de Préstamos (loan_id, 00077)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    requireAuthMock.mockResolvedValue(ADMIN_AUTH)
+  })
+
+  it('no se edita desde Gastos', async () => {
+    const { client } = createSupabaseMock({ operating_expenses: { data: { ...CURRENT, loan_id: 'loan-1' }, error: null } })
+    getServiceSupabaseMock.mockReturnValue(client)
+
+    const { PATCH } = await import('@/app/api/operating-expenses/[id]/route')
+    const res = await PATCH(
+      patch({ description: 'Otro', amount_cents: 1_000_000, category: 'Montado', account_id: ACCOUNT_ID }),
+      params
+    )
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/Préstamos/)
+    expect(client.rpc).not.toHaveBeenCalled()
+  })
+
+  it('no se borra desde Gastos', async () => {
+    const { client } = createSupabaseMock({ operating_expenses: { data: { ...CURRENT, loan_id: 'loan-1' }, error: null } })
+    getServiceSupabaseMock.mockReturnValue(client)
+
+    const { DELETE } = await import('@/app/api/operating-expenses/[id]/route')
+    const res = await DELETE(
+      new NextRequest('http://localhost/api/operating-expenses/exp-1', { method: 'DELETE' }),
+      params
+    )
+    expect(res.status).toBe(400)
+    expect(client.rpc).not.toHaveBeenCalled()
+  })
+})
