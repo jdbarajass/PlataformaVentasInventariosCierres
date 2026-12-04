@@ -33,7 +33,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { AdminAuthorizationDialog } from '@/components/admin/admin-authorization-dialog'
 import { bogotaDateStr, bogotaDayRange, bogotaTimeStr, bogotaToISO, formatBogotaTime } from '@/lib/bogota-time'
 import { buscarCoincidenciaCatalogo } from '@/lib/coincidencia-catalogo'
-import { MOUNTED_WITHOUT_COST_ENABLED, SIN_COSTO_AYUDA, effectiveCostCents, pendingMountedCostChoice } from '@/lib/montado-sin-costo'
+import { MOUNTED_WITHOUT_COST_ENABLED, SIN_COSTO_AYUDA, effectiveCostCents, manualLineMissingCost, pendingMountedCostChoice } from '@/lib/montado-sin-costo'
 
 interface ProductVariant {
   id: string
@@ -752,7 +752,7 @@ export default function VentasPage() {
   const mountedCostProblem = (lines: CartLine[]): string | null => {
     const i = pendingMountedCostChoice(lines)
     if (i >= 0) return `«${lines[i].title}» es montado: escoge «Costo y venta» o «Solo ganancia».`
-    const sinCostoManual = lines.find((l) => !l.product_id && effectiveCostCents(l) <= 0)
+    const sinCostoManual = lines.find((l) => manualLineMissingCost(l))
     if (sinCostoManual) {
       return `«${sinCostoManual.title}» no tiene costo: márcalo «Solo ganancia» si es montado, o quítalo y agrégalo otra vez con su costo.`
     }

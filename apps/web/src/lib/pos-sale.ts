@@ -114,7 +114,10 @@ export async function resolveSale(
   }
 
   for (const item of items) {
-    if (item.without_cost && !(MOUNTED_WITHOUT_COST_ENABLED && item.is_mounted)) {
+    if (item.without_cost && !MOUNTED_WITHOUT_COST_ENABLED) {
+      throw new Error('Esta tienda no permite vender sin costo')
+    }
+    if (item.without_cost && !item.is_mounted) {
       throw new Error('Solo un producto montado se puede vender sin costo')
     }
   }

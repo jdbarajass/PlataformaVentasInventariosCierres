@@ -42,6 +42,19 @@ export function pendingMountedCostChoice<T extends MountedCostChoice>(
   return lines.findIndex((l) => !!l.is_mounted && typeof l.without_cost !== 'boolean')
 }
 
+/**
+ * Ítem fuera de catálogo del carrito que se quedó sin costo. Un montado
+ * "Solo ganancia" va con costo 0 a propósito, así que no cuenta.
+ */
+export function manualLineMissingCost(
+  line: MountedCostChoice & { product_id: string | null },
+  enabled = MOUNTED_WITHOUT_COST_ENABLED
+): boolean {
+  if (line.product_id) return false
+  if (enabled && line.is_mounted && line.without_cost === true) return false
+  return line.cost_cents <= 0
+}
+
 /** Ítem ya guardado que se vendió "Sin costo" (montado con costo 0). */
 export function isMountedWithoutCost(
   item: { is_mounted?: boolean | null; cost_cents?: number | null },

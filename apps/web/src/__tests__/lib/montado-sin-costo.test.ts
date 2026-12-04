@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/admin-authorization', () => ({ verifyAdminAuthorization: vi.fn() }))
 import { BRAND } from '@/config/brand'
 import {
-  MOUNTED_WITHOUT_COST_ENABLED, effectiveCostCents, isMountedWithoutCost, pendingMountedCostChoice,
+  MOUNTED_WITHOUT_COST_ENABLED, effectiveCostCents, isMountedWithoutCost, manualLineMissingCost, pendingMountedCostChoice,
 } from '@/lib/montado-sin-costo'
 import { resolveSale } from '@/lib/pos-sale'
 import { buildIncomeStatement } from '@/lib/finance/income-statement'
@@ -45,6 +45,16 @@ describe('montado sin costo — reglas', () => {
     expect(pendingMountedCostChoice(lines, false)).toBe(-1) // YJBMOTOCOM no pregunta
   })
 
+  it('fuera de catálogo: "Solo ganancia" no cuenta como costo olvidado; sin costo y sin escoger, sí', () => {
+    const manual = { product_id: null, cost_cents: 0 }
+    expect(manualLineMissingCost({ ...manual, is_mounted: true, without_cost: true }, true)).toBe(false)
+    expect(manualLineMissingCost({ ...manual, is_mounted: true, without_cost: false }, true)).toBe(true)
+    expect(manualLineMissingCost({ ...manual, is_mounted: false }, true)).toBe(true)
+    expect(manualLineMissingCost({ ...manual, is_mounted: true, without_cost: true }, false)).toBe(true)
+    expect(manualLineMissingCost({ product_id: null, cost_cents: 5_000_00 }, true)).toBe(false)
+    expect(manualLineMissingCost({ product_id: 'p1', cost_cents: 0 }, true)).toBe(false)
+  })
+
   it('reconoce una venta guardada "Sin costo" (montado con costo 0)', () => {
     expect(isMountedWithoutCost({ is_mounted: true, cost_cents: 0 }, true)).toBe(true)
     expect(isMountedWithoutCost({ is_mounted: true, cost_cents: 70_000_00 }, true)).toBe(false)
@@ -63,7 +73,7 @@ describe.skipIf(MOUNTED_WITHOUT_COST_ENABLED)('tienda sin "Sin costo" (YJBMOTOCO
       resolveSale(fakeSupabase(), [{ product_id: 'p1', qty: 1, price_cents: 100_000_00, is_mounted: true, without_cost: true }], [
         { method: 'cash', amount_cents: 100_000_00 },
       ])
-    ).rejects.toThrow(/Solo un producto montado se puede vender sin costo/)
+    ).rejects.toThrow(/Esta tienda no permite vender sin costo/)
   })
 })
 
