@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAuthenticatedClient } from '@/lib/supabase'
+import { createAuthenticatedClient, getServiceSupabase } from '@/lib/supabase'
 import { requireAuth } from '@/lib/auth-helpers'
 import { slugify } from '@/lib/utils'
 import { z } from 'zod'
@@ -43,31 +43,32 @@ export async function POST(request: NextRequest) {
     let variantsCreated = 0
     let stockUpdated = 0
     let errors = 0
+    const errorDetails: string[] = []
 
     for (const item of validation.data.items) {
       try {
         if (item.existingVariantId) {
           const { data: variant, error: fetchError } = await supabase
             .from('product_variants')
-            .select('id, product_id, stock_qty')
+            .select('id, product_id')
             .eq('id', item.existingVariantId)
             .single()
           if (fetchError || !variant) throw fetchError || new Error('Variante no encontrada')
 
-          const v = variant as { id: string; product_id: string; stock_qty: number }
-          const { error: updateError } = await (supabase.from('product_variants') as any)
-            .update({ stock_qty: v.stock_qty + item.cantidad })
-            .eq('id', v.id)
-          if (updateError) throw updateError
-
-          await (supabase.from('inventory_movements') as any).insert({
-            product_id: v.product_id,
-            variant_id: v.id,
-            qty: item.cantidad,
-            type: 'in',
-            note: `Cargue de pedido de proveedor: ${item.nombreSugerido}`,
-            created_by: auth.user.id,
+          // Suma atómica con su movimiento 'in' y auditoría (adjust_inventory,
+          // 00073). Antes se leía el stock y se escribía el número sumado: una
+          // venta que entrara en medio quedaba pisada (sin descontar).
+          const v = variant as { id: string; product_id: string }
+          const { error: adjustError } = await (getServiceSupabase().rpc as any)('adjust_inventory', {
+            p_product_id: v.product_id,
+            p_variant_id: v.id,
+            p_type: 'in',
+            p_qty: item.cantidad,
+            p_expected: null,
+            p_note: `Cargue de pedido de proveedor: ${item.nombreSugerido}`,
+            p_created_by: auth.user.id,
           })
+          if (adjustError) throw adjustError
           stockUpdated++
         } else if (item.existingProductId) {
           const { data: newVariant, error: insertError } = await (supabase.from('product_variants') as any)
@@ -135,11 +136,13 @@ export async function POST(request: NextRequest) {
       } catch (itemError) {
         console.error('Error importing item:', item.nombreSugerido, itemError)
         errors++
+        const motivo = (itemError as { message?: string } | null)?.message
+        errorDetails.push(`${item.nombreSugerido} (${item.talla})${motivo ? `: ${motivo}` : ''}`)
       }
     }
 
     return NextResponse.json({
-      data: { productsCreated, variantsCreated, stockUpdated, errors },
+      data: { productsCreated, variantsCreated, stockUpdated, errors, errorDetails },
     })
   } catch (error) {
     console.error('Error confirming inventory import:', error)

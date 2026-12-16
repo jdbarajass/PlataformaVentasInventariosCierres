@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServiceSupabase } from '@/lib/supabase'
 import { requireAuth } from '@/lib/auth-helpers'
-import { STOCK_MINIMO_DEFECTO } from '@/lib/utils'
-import { randomUUID } from 'crypto'
 import { z } from 'zod'
 
 const sideSchema = z.object({
@@ -14,10 +12,8 @@ const sideSchema = z.object({
   // usa solo cuando variantId viene vacío, para crear esa variante al vuelo
   // en vez de bloquear el cambio por no tenerla ya cargada.
   talla: z.string().trim().min(1).max(20).optional().nullable(),
-  // Cuántas unidades cambian de lado — antes era siempre 1 fijo (mismo
-  // comportamiento que el software local), pero un cambio real puede ser
-  // de varias unidades a la vez (ej. cambiar 3 cascos talla M por 3 talla
-  // L) — cada lado tiene su propia cantidad, no tienen que coincidir.
+  // Cuántas unidades cambian de lado (cada lado tiene su propia cantidad,
+  // no tienen que coincidir: ej. 3 cascos talla M por 3 talla L).
   qty: z.number().int().positive().default(1),
 })
 
@@ -26,11 +22,27 @@ const exchangeSchema = z.object({
   entra: sideSchema, // lo devuelve el cliente — el inventario SUBE
 })
 
+// Reglas de exchange_inventory (00078) que se muestran tal cual (400).
+const REGLAS = [
+  'solo tiene',
+  'tiene tallas',
+  'no tiene tallas',
+  'no es de ese producto',
+  'son el mismo',
+  'no encontrado',
+  'mayores a cero',
+  'sin talla',
+]
+
 // POST - Cambio físico de producto: el cliente devuelve un artículo y se
 // lleva otro (ej. la misma talla de casco en otro color/talla) — descuenta
 // del que sale y suma al que entra, ambos como movimiento tipo 'exchange'
 // enlazados por el mismo reference_id. Admin y vendedor (igual que
 // Registrar Venta, es una operación normal de mostrador, no administrativa).
+//
+// Todo va en la función atómica exchange_inventory (migración 00078): antes
+// esta ruta leía el stock, lo sumaba aquí y escribía el número, y una venta
+// que entrara en medio quedaba pisada (sin descontar).
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth(request, ['admin', 'seller'])
@@ -46,150 +58,37 @@ export async function POST(request: NextRequest) {
     const { sale, entra } = validation.data
 
     const supabase = getServiceSupabase()
-
-    // Si "entra" trae una talla en vez de variantId (talla estándar que el
-    // producto todavía no tenía registrada, ver TALLAS_ENTRA_EXTRA en la
-    // página), la busca por si ya existe (talla no distingue mayúsculas) o
-    // la crea con stock 0 — copiando costo/umbral de una variante hermana
-    // del mismo producto para no dejar el costeo de inventario en $0.
-    async function resolveEntraVariantId(
-      productId: string,
-      variantId: string | null | undefined,
-      talla: string | null | undefined
-    ): Promise<string | null> {
-      if (variantId) return variantId
-      if (!talla) return null
-
-      const { data: existing } = await supabase
-        .from('product_variants')
-        .select('id')
-        .eq('product_id', productId)
-        .ilike('talla', talla)
-        .maybeSingle()
-      if (existing) return (existing as { id: string }).id
-
-      const { data: sibling } = await supabase
-        .from('product_variants')
-        .select('cost_cents, low_stock_threshold')
-        .eq('product_id', productId)
-        .limit(1)
-        .maybeSingle()
-      const { cost_cents, low_stock_threshold } = (sibling as { cost_cents: number; low_stock_threshold: number } | null) || {
-        cost_cents: 0,
-        low_stock_threshold: STOCK_MINIMO_DEFECTO,
-      }
-
-      const { data: created, error: createError } = await (supabase.from('product_variants') as any)
-        .insert({ product_id: productId, talla, stock_qty: 0, cost_cents, low_stock_threshold, active: true })
-        .select('id')
-        .single()
-      if (createError) {
-        // Carrera: otra petición creó la misma talla justo antes (UNIQUE
-        // product_id+talla) — se usa la que ya quedó creada.
-        if (createError.code === '23505') {
-          const { data: retry } = await supabase
-            .from('product_variants')
-            .select('id')
-            .eq('product_id', productId)
-            .ilike('talla', talla)
-            .maybeSingle()
-          if (retry) return (retry as { id: string }).id
-        }
-        throw createError
-      }
-      return (created as { id: string }).id
-    }
-
-    const entraVariantId = await resolveEntraVariantId(entra.productId, entra.variantId, entra.talla)
-
-    const sameSide = sale.productId === entra.productId && (sale.variantId || null) === (entraVariantId || null)
-    if (sameSide) {
-      return NextResponse.json(
-        { error: 'El producto que sale y el que entra son el mismo. Selecciona artículos diferentes.' },
-        { status: 400 }
-      )
-    }
-
-    async function getStock(productId: string, variantId?: string | null) {
-      if (variantId) {
-        const { data, error } = await supabase
-          .from('product_variants')
-          .select('stock_qty')
-          .eq('id', variantId)
-          .single()
-        if (error || !data) throw new Error('Variante no encontrada')
-        return (data as { stock_qty: number }).stock_qty
-      }
-      const { data, error } = await supabase.from('products').select('stock_qty').eq('id', productId).single()
-      if (error || !data) throw new Error('Producto no encontrado')
-      return (data as { stock_qty: number }).stock_qty
-    }
-
-    const saleStock = await getStock(sale.productId, sale.variantId)
-    if (saleStock < sale.qty) {
-      return NextResponse.json(
-        { error: `El producto que sale solo tiene ${saleStock} unidad(es) disponible(s) — no alcanza para entregar ${sale.qty}.` },
-        { status: 400 }
-      )
-    }
-
-    async function applyDelta(productId: string, variantId: string | null | undefined, delta: number) {
-      if (variantId) {
-        const { data, error } = await supabase
-          .from('product_variants')
-          .select('stock_qty')
-          .eq('id', variantId)
-          .single()
-        if (error || !data) throw new Error('Variante no encontrada')
-        const newStock = (data as { stock_qty: number }).stock_qty + delta
-        const { error: updateError } = await (supabase.from('product_variants') as any)
-          .update({ stock_qty: newStock })
-          .eq('id', variantId)
-        if (updateError) throw updateError
-        return newStock
-      }
-      const { data, error } = await supabase.from('products').select('stock_qty').eq('id', productId).single()
-      if (error || !data) throw new Error('Producto no encontrado')
-      const newStock = (data as { stock_qty: number }).stock_qty + delta
-      const { error: updateError } = await (supabase.from('products') as any)
-        .update({ stock_qty: newStock })
-        .eq('id', productId)
-      if (updateError) throw updateError
-      return newStock
-    }
-
-    const referenceId = randomUUID()
-
-    const saleNewStock = await applyDelta(sale.productId, sale.variantId, -sale.qty)
-    await (supabase.from('inventory_movements') as any).insert({
-      product_id: sale.productId,
-      variant_id: sale.variantId || null,
-      qty: -sale.qty,
-      type: 'exchange',
-      note: `Cambio de producto — entregado al cliente (${sale.qty} unidad${sale.qty !== 1 ? 'es' : ''})`,
-      reference_id: referenceId,
-      reference_type: 'exchange',
-      created_by: auth.user.id,
+    const { data, error } = await (supabase.rpc as any)('exchange_inventory', {
+      p_sale_product_id: sale.productId,
+      p_sale_variant_id: sale.variantId || null,
+      p_sale_qty: sale.qty,
+      p_in_product_id: entra.productId,
+      p_in_variant_id: entra.variantId || null,
+      p_in_talla: entra.variantId ? null : entra.talla || null,
+      p_in_qty: entra.qty,
+      p_created_by: auth.user.id,
     })
 
-    const entraNewStock = await applyDelta(entra.productId, entraVariantId, entra.qty)
-    await (supabase.from('inventory_movements') as any).insert({
-      product_id: entra.productId,
-      variant_id: entraVariantId,
-      qty: entra.qty,
-      type: 'exchange',
-      note: `Cambio de producto — devuelto por el cliente (${entra.qty} unidad${entra.qty !== 1 ? 'es' : ''})`,
-      reference_id: referenceId,
-      reference_type: 'exchange',
-      created_by: auth.user.id,
-    })
+    if (error) {
+      if (REGLAS.some((r) => error.message?.includes(r))) {
+        return NextResponse.json({ error: error.message }, { status: 400 })
+      }
+      throw error
+    }
+
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | { sale_new_stock: number; entra_new_stock: number; exchange_id: string }
+      | undefined
 
     return NextResponse.json({
-      data: { saleNewStock, entraNewStock, referenceId },
+      data: {
+        saleNewStock: row?.sale_new_stock,
+        entraNewStock: row?.entra_new_stock,
+        referenceId: row?.exchange_id,
+      },
     })
   } catch (error) {
     console.error('Error processing product exchange:', error)
-    const message = error instanceof Error ? error.message : 'Error al procesar el cambio'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json({ error: 'Error al procesar el cambio' }, { status: 500 })
   }
 }

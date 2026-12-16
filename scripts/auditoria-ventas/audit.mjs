@@ -93,6 +93,8 @@ for(const [m,k] of [['card','nu'],['addi','addi']]){const f=await fx();const b=a
 // B7b: venta vieja de un producto que después se volvió con tallas (las 34 de YJBMOTOCOM)
 {const f=await fx();const vieja=(await one(`insert into public.products(title,slug,sku,price_cents,cost_cents,stock_qty,active) values($1,$2,$3,5000000,3000000,10,true) returning id`,[`Chaqueta vieja ${n}`,`cv-${n}`,`CV${n}`])).id
  const o=await sale([item(vieja,null,1,P)],[pay('cash',f.a.cash,P)])
+ // 00078: la primera talla no se crea si quedan unidades sin talla; se pone el producto en 0 antes (como se haría en la app).
+ await db.exec(`update public.products set stock_qty=0 where id='${vieja}'`)
  const S=(await one(`insert into public.product_variants(product_id,talla,stock_qty,cost_cents) values($1,'S',4,3000000) returning id`,[vieja])).id
  const antes=await sp(vieja);await edit(o.id,[item(vieja,null,1,P)],[pay('nequi',f.a.nequi,P)]);const tras=await sp(vieja);const it=await one(`select stock_deducted d from public.order_items where order_id=$1`,[o.id])
  let e=''; try{await edit(o.id,[item(vieja,null,2,P)],[pay('nequi',f.a.nequi,2*P)])}catch(x){e=x.message}
@@ -185,6 +187,37 @@ const adj=(p,v,type,qty,expected=null)=>one(`select * from public.adjust_invento
  const l3=await one(`select stock_qty s from public.product_variants where product_id=$1 and talla='L'`,[f.talla]);let e=''; const pos=await sale([item(f.simple,null,1,P)],[pay('cash',f.a.cash,P)]);try{await q(`select public.refund_online_order($1,'cancelled')`,[pos.id])}catch(x){e=x.message}
  rec('B14b','Tienda online','Cancelar online sin pagar; cancelar pagada con la talla borrada; usarlo con una venta de mostrador','Sin pagar: stock igual; talla borrada: vuelve a crearse; mostrador: rechazado',`sin pagar: devolvió ${r4}, ${st2.status}/${st2.payment_status}, stock ${await sp(f.simple)}; talla L recreada con ${l3?.s}; mostrador: ${e||'aceptado'}`,r4===false&&st2.status=='cancelled'&&st2.payment_status=='pending'&&l3?.s==1&&e.includes('mostrador'))}
 
+// ---- 00078: Cambios atómicos y candado de la primera talla (2026-12-16)
+const xch=(sp_,sv_,sq,ip,iv,it,iq)=>one(`select * from public.exchange_inventory($1,$2,$3,$4,$5,$6,$7,null)`,[sp_,sv_,sq,ip,iv,it,iq])
+const err=async fn=>{try{await fn();return ''}catch(e){return e.message}}
+{const f=await fx();const r=await xch(f.talla,f.M,1,f.talla,f.L,null,1)
+ const mv=await q(`select qty from public.inventory_movements where reference_id=$1 order by qty`,[r.exchange_id])
+ rec('X1','Cambios','Cambio de talla M por L del mismo casco','M baja 1, L sube 1, total igual, 2 movimientos con la misma referencia',`M ${await sv(f.M)}, L ${await sv(f.L)}, total ${await sp(f.talla)}, movimientos ${mv.map(m=>m.qty).join('/')}`,await sv(f.M)==4&&await sv(f.L)==4&&await sp(f.talla)==8&&mv.length==2&&mv[0].qty==-1&&mv[1].qty==1)}
+{const f=await fx();const g=await fx()
+ const e1=await err(()=>xch(f.talla,null,1,f.simple,null,null,1))
+ const e2=await err(()=>xch(f.talla,g.M,1,f.simple,null,null,1))
+ const e3=await err(()=>xch(f.talla,f.L,4,f.simple,null,null,1))
+ const e4=await err(()=>xch(f.simple,null,1,f.talla,null,null,1))
+ const e5=await err(()=>xch(f.simple,null,1,f.simple,null,null,1))
+ const movs=await one(`select count(*)::int c from public.inventory_movements where type='exchange' and product_id in ($1,$2)`,[f.simple,f.talla])
+ rec('X2','Cambios','Reglas: sale sin talla, talla de otro producto, más de lo que hay, entra sin talla, mismo artículo','Todo rechazado y sin mover nada (ni medio cambio)',`${[e1,e2,e3,e4,e5].map(e=>e?'rechazado':'ACEPTADO').join(', ')}; stock simple ${await sp(f.simple)}, casco ${await sp(f.talla)}, movimientos ${movs.c}`,
+  e1.includes('tiene tallas')&&e2.includes('no es de ese producto')&&e3.includes('solo tiene')&&e4.includes('tiene tallas')&&e5.includes('son el mismo')&&await sp(f.simple)==10&&await sp(f.talla)==8&&movs.c==0)}
+{const f=await fx();const r=await xch(f.simple,null,1,f.talla,null,'xs',1)
+ const xs=await one(`select stock_qty s, cost_cents c from public.product_variants where product_id=$1 and upper(talla)='XS'`,[f.talla])
+ const r2=await xch(f.simple,null,1,f.talla,null,'XS',1); const n2=await one(`select count(*)::int c from public.product_variants where product_id=$1 and upper(talla)='XS'`,[f.talla])
+ const e=await err(()=>xch(f.talla,f.M,1,f.simple,null,'L',1))
+ rec('X3','Cambios','Entra una talla que el producto no tenía (XS), dos veces; talla a un producto sin tallas','Crea la XS una sola vez con el costo de su hermana; al producto sin tallas no se le crea',`XS ${xs?.s}→${(await one(`select stock_qty s from public.product_variants where product_id=$1 and upper(talla)='XS'`,[f.talla])).s} (costo ${xs?.c}), tallas XS ${n2.c}, simple ${await sp(f.simple)}; sin tallas: ${e||'aceptado'}`,
+  xs?.s==1&&xs?.c==5000000&&n2.c==1&&await sp(f.talla)==10&&await sp(f.simple)==8&&r.entra_new_stock==1&&r2.entra_new_stock==2&&e.includes('no tiene tallas'))}
+{const f=await fx()
+ const e=await err(()=>one(`insert into public.product_variants(product_id,talla,stock_qty,cost_cents) values($1,'M',3,1000) returning id`,[f.simple]))
+ const s1=await sp(f.simple)
+ await adjT(f.simple); const v=(await one(`insert into public.product_variants(product_id,talla,stock_qty,cost_cents) values($1,'M',10,1000) returning id`,[f.simple])).id
+ const extra=(await one(`insert into public.product_variants(product_id,talla,stock_qty,cost_cents) values($1,'L',2,1000) returning id`,[f.simple])).id
+ rec('T1','Tallas','Crear la primera talla a un producto con 10 unidades sin talla','Rechazado (antes las 10 desaparecían sin movimiento); tras ajustar a 0, las tallas se crean normal',`primera talla: ${e?'rechazada':'ACEPTADA'}; stock ${s1}; tras ajustar a 0 y crear M=10 y L=2: ${await sp(f.simple)}`,e.includes('sin talla')&&s1==10&&await sp(f.simple)==12&&!!v&&!!extra)}
+{const f=await fx();await db.exec(`update public.product_variants set active=false where product_id='${f.talla}'`);await db.exec(`update public.products set stock_qty=4 where id='${f.talla}'`)
+ const e=await err(()=>db.exec(`update public.product_variants set active=true where id='${f.M}'`))
+ rec('T2','Tallas','Reactivar una talla de un producto que quedó sin tallas activas y con 4 unidades sin talla','Rechazado (las 4 no se pierden)',`${e?'rechazado':'ACEPTADO'}; stock ${await sp(f.talla)}`,e.includes('sin talla')&&await sp(f.talla)==4)}
+async function adjT(p){await one(`select * from public.adjust_inventory($1,null,'adjustment',0,null,'pasar a tallas',null)`,[p])}
 
 const ok=res.filter(r=>r.ok).length;console.log(`\nTOTAL ${res.length}: ${ok} OK, ${res.length-ok} FALLA`)
 export {db,q,one,fx,sale,cancel,edit,release,item,pay,P}

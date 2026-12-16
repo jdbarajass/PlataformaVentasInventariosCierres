@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs'
 import { getServiceSupabase } from '@/lib/supabase'
 import { requireAuth } from '@/lib/auth-helpers'
 import { sheetDefinitions } from '@/lib/excel/sheets'
+import { importarTallas } from '@/lib/excel/importar-tallas'
 
 // Orden de importación: primero las tablas sin dependencias (Cuentas,
 // Fiado, Notas, Presupuesto), luego las que referencian a esas por ID
@@ -167,6 +168,12 @@ export async function POST(request: NextRequest) {
         if (!copy.id) delete copy.id
         return copy
       })
+
+      if (table === 'product_variants') {
+        const r = await importarTallas(supabase, cleaned, warnings)
+        results.push({ sheet: sheetName, imported: r.imported, skipped: skipped + skippedForValidation, error: r.error })
+        continue
+      }
 
       const { error, data } = await (supabase.from(table) as any)
         .upsert(cleaned, { onConflict: 'id' })

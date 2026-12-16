@@ -101,6 +101,8 @@ export async function POST(request: NextRequest) {
         .from('products')
         .select('id')
         .ilike('title', item.nombreSugerido)
+        // Un producto eliminado no cuenta: sumarle stock lo dejaría invisible.
+        .is('deleted_at', null)
         .limit(1)
         .maybeSingle()
 

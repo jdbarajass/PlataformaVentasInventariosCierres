@@ -5,7 +5,10 @@ import { productVariantSchema } from '@/lib/validations/product'
 import { variantConflictMessage } from '@/lib/variant-conflict-message'
 import { ZodError } from 'zod'
 
-// PUT - Actualizar una variante (talla, código de barras, stock, costo, etc.)
+// PUT - Actualizar una variante (talla, código de barras, costo, mínimo).
+// La cantidad NO se cambia aquí: se ajusta con /api/inventory/adjust
+// (adjust_inventory, atómico y con movimiento), igual que PUT de productos.
+// Escribir el número directo pisaría una venta que entre en medio.
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -22,7 +25,8 @@ export async function PUT(
     const supabase = createAuthenticatedClient(auth.token)
 
     const body = await request.json()
-    const validatedData = productVariantSchema.partial().parse(body)
+    const { stock_qty: stockIgnorado, ...validatedData } = productVariantSchema.partial().parse(body)
+    void stockIgnorado
 
     const { data: variant, error } = await supabase
       .from('product_variants')

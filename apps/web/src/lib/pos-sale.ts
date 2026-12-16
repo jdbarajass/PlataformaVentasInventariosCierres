@@ -111,6 +111,11 @@ export async function resolveSale(
     if (item.variant_id && !variantsById.has(item.variant_id)) {
       throw new Error(`Variante no encontrada: ${item.variant_id}`)
     }
+    // La talla debe ser de ese producto: si no, el descuento iría a la talla
+    // de otro producto y este quedaría sin descontar.
+    if (item.variant_id && variantsById.get(item.variant_id).product_id !== item.product_id) {
+      throw new Error(`Variante no encontrada para "${product.title}": vuelve a escoger la talla`)
+    }
   }
 
   for (const item of items) {

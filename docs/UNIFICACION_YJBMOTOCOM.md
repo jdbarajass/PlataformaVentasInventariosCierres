@@ -3752,3 +3752,47 @@ Commit `5b20ea9` de YBMOTOCOM, traído con `git cherry-pick -x` (autor jdbarajas
 - [x] 00077 corrida por el usuario el 2026-12-04 en esta base (`agwjqetdlgmqtnepaqzj`) y en la de YBMOTOCOM
   ("Success. No rows returned").
 - [x] Verificado con `scripts/verificar-migracion-00077.sql` (2026-12-04): todo en true (0 gastos de préstamos, 0 deudas con inventario). Push hecho. En vivo: el servidor rechaza «Solo ganancia» ("Esta tienda no permite vender sin costo"); el resto del flujo se probó en vivo en YBMOTOCOM (mismo código).
+
+## 132. Revisión del inventario: ventas que no descuentan y tallas — migración 00078 (2026-12-16)
+
+Pedido del usuario: "tenemos la sensación de que hay casos en que se vende algo y no se descuenta del inventario", y
+revisar el flujo con tallas. La misma revisión se hizo esa mañana en YBMOTOCOM (otra sesión, `docs/ESTADO_YBMOTOCOM.md`
+de ese repo); aquí se trajo igual y se agregó lo de Importar Excel.
+
+**Lo que funciona bien (verificado):** la venta desde el catálogo (`create_pos_sale`, 00075) es atómica, bloquea la
+fila y exige talla en productos con tallas; editar y cancelar devuelven exactamente lo descontado (talla borrada: se
+vuelve a crear); ajustes (`adjust_inventory`), préstamos (00077), Ingresar y la tienda online por webhook.
+
+**Corregido (código + `supabase/migrations/00078_cambios_atomicos_y_primera_talla.sql`):**
+- **Cambios** (`api/inventory/exchange`): leía el stock, sumaba en el servidor y escribía el número; una venta que
+  entrara en ese instante quedaba pisada (sin descontar). Tampoco era una transacción (podía quedar medio cambio) ni
+  validaba que la talla fuera del producto. Ahora todo va en `exchange_inventory` (atómica, `FOR UPDATE`).
+- **Primera talla de un producto con unidades sin talla** (Inventario → agregar talla, Ingresar, Cargue de pedidos):
+  el trigger de sincronización (00039) dejaba el total = suma de tallas y esas unidades desaparecían sin movimiento.
+  Ahora la base lo rechaza (trigger `trg_guard_first_talla_stock`): primero se ajusta a 0 y luego se cargan las tallas.
+- **Cargue de pedidos**: la suma a una talla existente pasa a `adjust_inventory`; no empareja productos eliminados;
+  los errores por ítem dicen el motivo.
+- `PUT /api/product-variants/[id]` ignora `stock_qty`; una venta rechaza una talla que no sea del producto.
+- **Importar Excel, hoja "Inventario"** (solo en este repo por ahora): escribía la columna Stock del archivo en las
+  tallas existentes. Un archivo exportado antes borraba del inventario todo lo vendido después. Ahora el stock de
+  tallas existentes no se importa (avisa cuántas traían otro número); las tallas nuevas sí entran con su stock
+  (`lib/excel/importar-tallas.ts`, con pruebas).
+
+**Datos reales de YJBMOTOCOM (solo lectura, 2026-12-16):** 1.391 líneas vendidas activas. 11 unidades vendidas sin
+stock en el sistema (forzadas: 9 de agosto, 1 en noviembre, 1 en diciembre). 553 líneas "fuera de catálogo" (no
+descuentan); 42 líneas / 43 unidades tienen el nombre de un producto del catálogo, 8 de ellas en noviembre antes del
+aviso de la 00073 y ninguna desde el 1 de diciembre. 0 tallas de otro producto, 0 descuadres total vs. tallas, 0 stock
+negativo, 2 cambios completos.
+
+**No es error de código pero explica "vendí y no bajó"** (decisiones del negocio, sin cambiar): ítem fuera de catálogo
+(no descuenta; hay aviso si el nombre se parece) y venta forzada sin stock (baja solo lo que había; si después se
+ingresa la mercancía, la unidad vendida queda contando de más).
+
+**Hallazgos aparte, sin tocar:** la hoja "Cuentas" del mismo importador escribe el saldo del archivo (mismo problema,
+con plata). En la tienda online, confirmar el pago a mano y que después llegue el webhook descuenta dos veces (resta
+de más, no de menos).
+
+**Pruebas:** `scripts/auditoria-ventas/audit.mjs` 67/67 (62 de antes + X1–X3 de Cambios y T1–T2 de tallas; B7b ahora
+pone el producto en 0 antes de crear tallas); 410 pruebas de la app, `tsc` y lint OK.
+
+**Orden de despliegue:** correr la 00078 en cada Supabase **antes** del push (sin ella, Cambios responde error).

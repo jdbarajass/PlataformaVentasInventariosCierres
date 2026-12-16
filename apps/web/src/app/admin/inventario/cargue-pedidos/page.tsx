@@ -125,7 +125,10 @@ export default function CarguePedidosPage() {
       const { data } = await res.json()
       toast({
         title: 'Importación completada',
-        description: `${data.productsCreated} productos nuevos · ${data.variantsCreated} tallas nuevas · ${data.stockUpdated} con stock sumado${data.errors ? ` · ${data.errors} errores` : ''}`,
+        description:
+          `${data.productsCreated} productos nuevos · ${data.variantsCreated} tallas nuevas · ${data.stockUpdated} con stock sumado` +
+          (data.errors ? ` · ${data.errors} errores: ${(data.errorDetails || []).join(' | ')}` : ''),
+        ...(data.errors ? { variant: 'destructive' as const } : {}),
       })
       setItems([])
       setFileName('')

@@ -83,6 +83,11 @@ export async function POST(
       if (error.code === '23505') {
         return NextResponse.json({ error: variantConflictMessage(error) }, { status: 409 })
       }
+      // 00078: primera talla de un producto que aún tiene unidades sin talla
+      // (si se creara, el trigger de sincronización las borraría).
+      if (error.message?.includes('sin talla')) {
+        return NextResponse.json({ error: error.message }, { status: 400 })
+      }
       throw error
     }
 
