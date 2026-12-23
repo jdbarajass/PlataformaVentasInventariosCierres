@@ -11,12 +11,12 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Cuentas → Gastos generales (2026-12-23) — hecho y subido en YJBMOTOCOM, sin migración
+## Cuentas → Gastos generales (2026-12-23) — hecho y subido en las dos, sin migración
 
 Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 133.
 - [x] Commit y push (2026-12-23), junto con el de la 00078.
 - [ ] Probar en vivo: registrar, editar y eliminar un gasto desde Gastos generales (en las pruebas no se guardó nada).
-- [ ] Llevarlo a YBMOTOCOM.
+- [x] Llevado a YBMOTOCOM (2026-12-23). Falta ver en Vercel que se publique y revisarlo con sus datos.
 - [x] Dato (2026-12-23), a pedido del usuario: borrada la factura duplicada de GERMAN "DIADEMAS ECONOMICAS" ($300.000,
   pagada "Sin cuenta"). Queda la pagada desde Efectivo. Ningún saldo cambió; la copia está en Auditoría.
 
@@ -28,7 +28,11 @@ Probado: auditoría de la base 67/67, 410 pruebas, `tsc` y lint.
 - [x] 00078 verificada en las dos bases el 2026-12-23 con `scripts/verificar-migracion-00078.sql` (capturas del usuario,
   proyectos `agwjqetdlgmqtnepaqzj` y `ccoehayafcvfrnqnuhfa`): las 5 columnas en true.
 - [x] Subido en los dos repos (YBMOTOCOM `31884d2` y `318b983`; YJBMOTOCOM el 2026-12-23).
-- [ ] Correr `scripts/revision-ventas-sin-descontar.sql` en las dos bases (solo lectura) y revisar lo que salga.
+- [x] YJBMOTOCOM: revisión de los últimos 60 días hecha el 2026-12-23 (SQL original sobre una copia de los datos):
+  11 casos; 0 ventas del catálogo sin descontar, 0 tallas descuadradas, 0 cambios a medias.
+- [ ] YJBMOTOCOM: el usuario revisa si son ventas repetidas `YJBM-20261222-0349`/`-8843` (CASCO XTRONG 820 M, $310.000 y
+  $333.000) y `YJBM-20261109-1545`/`-1865` (FREEDCONN KYV2, $170.000 Addi cada una): mismo minuto, había 1 unidad.
+- [ ] YBMOTOCOM: correr `scripts/revision-ventas-sin-descontar.sql` en su SQL Editor y revisar lo que salga.
 - [ ] Probar en vivo: un cambio de talla; agregar talla a un producto sin tallas con stock (debe avisar).
 - Por decidir: la hoja "Cuentas" del importador de Excel pisa los saldos (mismo problema, con plata); en la tienda
   online, confirmar el pago a mano y que después llegue el webhook descuenta dos veces.

@@ -408,7 +408,7 @@ export interface ExpensesMonthReportInput {
 }
 
 const FIXED_STATUS_LABEL: Record<string, string> = { pagado: 'Pagado', parcial: 'Parcial', pendiente: 'Pendiente', sin_valor: 'Sin valor configurado', sin_seguimiento: 'Sin categoría para revisar' }
-const CLASS_LABEL: Record<string, string> = { operativo: 'Gasto operativo', financiero: 'Gasto financiero', inversion: 'Inversión', retiro: 'Retiro del dueño' }
+const CLASS_LABEL: Record<string, string> = EXPENSE_CLASS_LABEL
 
 export function expensesMonthReport(d: ExpensesMonthReportInput, brand: string): ReportDoc {
   return {

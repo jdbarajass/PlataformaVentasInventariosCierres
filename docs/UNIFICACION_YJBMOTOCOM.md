@@ -3816,4 +3816,7 @@ Cuentas → Gastos de KOAJ. **Sin migración y sin tocar datos**: solo lee lo qu
 - Verificado con datos reales (solo lectura), los 12 meses de 2026: gastos = Finanzas → Gastos, facturas = "pagado a
   proveedores" de Finanzas → Año, y el año = suma de los meses. Navegador en escritorio y celular (390 px), sin errores.
   No se guardó, editó ni eliminó ningún gasto en la prueba.
-- Falta llevarlo a YBMOTOCOM.
+- Llevado a YBMOTOCOM el mismo día (código igual). De paso, en las dos: el Excel/PDF de Finanzas → Gastos decía "montado"
+  en Tipo; ahora "Pago de montado".
+- Revisión general (2026-12-23), en las dos: `tsc`, `next build`, pruebas, auditoría de la base 67/67 y las 37 páginas
+  del panel sin errores; registrar, editar y eliminar probados con respuestas simuladas (no se escribió en la base).
