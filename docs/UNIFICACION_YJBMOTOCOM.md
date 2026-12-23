@@ -3796,3 +3796,24 @@ de más, no de menos).
 pone el producto en 0 antes de crear tallas); 410 pruebas de la app, `tsc` y lint OK.
 
 **Orden de despliegue:** correr la 00078 en cada Supabase **antes** del push (sin ella, Cambios responde error).
+
+## 133. Cuentas → Gastos generales: gastos y facturas en una sola lista (2026-12-23)
+
+Pedido del usuario: Finanzas → Gastos no muestra lo pagado en facturas; quería ver todo junto, con el formato de
+Cuentas → Gastos de KOAJ. **Sin migración y sin tocar datos**: solo lee lo que ya está registrado.
+- Pestaña nueva en Finanzas → Cuentas. Por mes (con flechas) o todo el año (con desglose por mes). Columnas: fecha,
+  concepto, categoría, medio, de dónde (Ventas del Día, Finanzas, Facturas, Préstamos, Transferencia), 4x1000 y total.
+  Filtros, totales por categoría y por cuenta, Excel y PDF.
+- Cálculo: `lib/finance/general-expenses.ts` (función pura, con pruebas); API `GET /api/finance/general-expenses`.
+  - Total = Σ `operating_expenses` + Σ pagos de facturas. El 4x1000 va en la fila del gasto o abono que lo cobró.
+  - Facturas marcadas pagadas sin abonos: misma regla de Finanzas → Año (fecha de pago o, si no tiene, de llegada).
+  - Las salidas por **ajuste manual** van aparte y no suman (mezclan gastos con correcciones de saldo; en agosto a
+    octubre de 2026 se anotaron así sueldos y arriendo). El admin de solo lectura no las ve, igual que Movimientos.
+  - No cambia la utilidad: las facturas siguen sin restar en el Estado de resultados.
+- Editar, eliminar y registrar gastos usa el mismo formulario de Finanzas → Gastos, que pasó a
+  `components/finanzas/expense-form.tsx` (compartido). Los abonos se manejan en Facturas.
+- Finanzas → Gastos avisa que ahí no salen las facturas y enlaza a `/admin/cuentas?tab=gastos-generales`.
+- Verificado con datos reales (solo lectura), los 12 meses de 2026: gastos = Finanzas → Gastos, facturas = "pagado a
+  proveedores" de Finanzas → Año, y el año = suma de los meses. Navegador en escritorio y celular (390 px), sin errores.
+  No se guardó, editó ni eliminó ningún gasto en la prueba.
+- Falta llevarlo a YBMOTOCOM.

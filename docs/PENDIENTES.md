@@ -11,14 +11,23 @@
 > evidencia** (captura de Vercel/Supabase o verificación en vivo). Decir "ya lo hice" no basta para pasarlo
 > a Resueltos.
 
-## Inventario: ventas que no descuentan y tallas — migración `00078_cambios_atomicos_y_primera_talla.sql` (2026-12-16) — SIN CORRER, código sin subir
+## Cuentas → Gastos generales (2026-12-23) — hecho y subido en YJBMOTOCOM, sin migración
+
+Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 133.
+- [x] Commit y push (2026-12-23), junto con el de la 00078.
+- [ ] Probar en vivo: registrar, editar y eliminar un gasto desde Gastos generales (en las pruebas no se guardó nada).
+- [ ] Llevarlo a YBMOTOCOM.
+- [x] Dato (2026-12-23), a pedido del usuario: borrada la factura duplicada de GERMAN "DIADEMAS ECONOMICAS" ($300.000,
+  pagada "Sin cuenta"). Queda la pagada desde Efectivo. Ningún saldo cambió; la copia está en Auditoría.
+
+## Inventario: ventas que no descuentan y tallas — migración `00078_cambios_atomicos_y_primera_talla.sql` (2026-12-16) — corrida y verificada en las dos, código subido
 
 Detalle en `docs/UNIFICACION_YJBMOTOCOM.md` sección 132. Cambios ahora es atómico, la primera talla ya no borra las
 unidades sin talla, Cargue de pedidos suma con ajuste atómico e Importar Excel ya no pisa el stock de las tallas.
 Probado: auditoría de la base 67/67, 410 pruebas, `tsc` y lint.
-- [ ] Correr la 00078 en YJBMOTOCOM (`agwjqetdlgmqtnepaqzj`) y en YBMOTOCOM (`ccoehayafcvfrnqnuhfa`) **antes** del push.
-- [ ] Commit y push de los dos repos. En YBMOTOCOM el mismo arreglo lo dejó otra sesión sin subir (falta además
-  llevarle el de Importar Excel: `lib/excel/importar-tallas.ts`).
+- [x] 00078 verificada en las dos bases el 2026-12-23 con `scripts/verificar-migracion-00078.sql` (capturas del usuario,
+  proyectos `agwjqetdlgmqtnepaqzj` y `ccoehayafcvfrnqnuhfa`): las 5 columnas en true.
+- [x] Subido en los dos repos (YBMOTOCOM `31884d2` y `318b983`; YJBMOTOCOM el 2026-12-23).
 - [ ] Correr `scripts/revision-ventas-sin-descontar.sql` en las dos bases (solo lectura) y revisar lo que salga.
 - [ ] Probar en vivo: un cambio de talla; agregar talla a un producto sin tallas con stock (debe avisar).
 - Por decidir: la hoja "Cuentas" del importador de Excel pisa los saldos (mismo problema, con plata); en la tienda

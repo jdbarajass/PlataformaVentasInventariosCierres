@@ -2,18 +2,16 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Loader2, Plus, Pencil, Trash2, X, Search } from 'lucide-react'
+import { Loader2, Plus, Pencil, Trash2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { MoneyInput } from '@/components/ui/money-input'
-import { Textarea } from '@/components/ui/textarea'
-import { ExpenseGmfSummary, expenseBreakdown, gmfSourceNote, loanExpenseNote } from '@/components/finanzas/expense-gmf-summary'
+import { ExpenseForm, confirmAndDeleteExpense, editExpenseForm, newExpenseForm, type ExpenseFormValues } from '@/components/finanzas/expense-form'
+import { expenseBreakdown, gmfSourceNote, loanExpenseNote } from '@/components/finanzas/expense-gmf-summary'
 import { useToast } from '@/components/ui/use-toast'
 import { useLatestRequest } from '@/lib/use-latest-request'
 import { bogotaDateStr } from '@/lib/bogota-time'
 import { EXPENSE_CATEGORIES } from '@/lib/expense-categories'
-import { confirmSinCuenta } from '@/lib/confirm-sin-cuenta'
-import { EXPENSE_CLASS_LABEL, expenseCategoryNote, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
+import { EXPENSE_CLASS_LABEL, type FixedMonthlyExpenses } from '@/lib/finance/expense-classes'
 import { filterExpenseRows, type ExpenseFilters, type ExpenseRow, type ExpensesMonth, type FixedStatus } from '@/lib/finance/expenses-month'
 import { formatPrice, MONTH_NAMES } from '@/lib/finance/format'
 import { ExportButtons } from '@/components/finanzas/export-buttons'
@@ -48,15 +46,12 @@ const NO_FILTERS: ExpenseFilters = { search: '', account: '', category: '', cls:
 const fmtDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const reason = (r: ExpenseRow) => (r.cls === 'retiro' ? 'No resta: retiro del dueño' : r.cls === 'inversion' ? 'No resta: inversión' : r.cls === 'montado' ? 'No resta: el costo ya va en la venta' : r.coveredByFixed ? 'No resta: ya está en gastos fijos' : 'Resta utilidad')
 
-interface FormState { id: string | null; date: string; description: string; category: string; amount: string; account_id: string; notes: string; apply_gmf: boolean }
-
 export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year: number; month: number; accessToken: string | undefined; canEdit: boolean }) {
   const [data, setData] = useState<ExpensesResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [filters, setFilters] = useState<ExpenseFilters>(NO_FILTERS)
-  const [form, setForm] = useState<FormState | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState<ExpenseFormValues | null>(null)
   const { toast } = useToast()
   const beginRequest = useLatestRequest()
 
@@ -93,54 +88,12 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
     if (!data) return
     const today = bogotaDateStr(new Date())
     const date = today >= data.fromDate && today < data.toDate ? today : data.fromDate
-    setForm({ id: null, date, description: '', category: '', amount: '', account_id: '', notes: '', apply_gmf: true })
+    setForm(newExpenseForm(date))
   }
-  const openEdit = (r: ExpenseRow) =>
-    // apply_gmf conserva lo que tenía: un gasto viejo (sin 4x1000) no lo cobra de golpe al editarlo.
-    setForm({ id: r.id, date: r.date, description: r.description, category: r.category, amount: String(Math.round(r.amount_cents / 100)), account_id: r.account_id || '', notes: r.notes || '', apply_gmf: Number(r.gmf_cents || 0) > 0 })
-
-  const save = async () => {
-    if (!form || !accessToken) return
-    const amount_cents = Math.round((parseFloat(form.amount) || 0) * 100)
-    if (!form.description.trim() || !form.category || amount_cents <= 0 || !form.date) {
-      toast({ title: 'Faltan datos', description: 'Fecha, descripción, categoría y monto son obligatorios.', variant: 'destructive' })
-      return
-    }
-    if (!confirmSinCuenta(form.account_id)) return
-    setSaving(true)
-    try {
-      const body = { description: form.description.trim(), amount_cents, category: form.category, account_id: form.account_id || null, notes: form.notes.trim() || null, apply_gmf: form.apply_gmf }
-      const res = await fetch(form.id ? `/api/operating-expenses/${form.id}` : '/api/operating-expenses', {
-        method: form.id ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify(form.id ? body : { ...body, date: form.date }),
-      })
-      const json = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(json?.error || 'No se pudo guardar el gasto')
-      toast({ title: form.id ? 'Gasto actualizado' : 'Gasto registrado' })
-      setForm(null)
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' })
-    } finally {
-      setSaving(false)
-      fetchData()
-    }
-  }
+  const openEdit = (r: ExpenseRow) => setForm(editExpenseForm(r))
 
   const remove = async (r: ExpenseRow) => {
-    if (!accessToken) return
-    const gmf = Number(r.gmf_cents || 0)
-    const back = r.account_id ? (gmf > 0 ? ` La plata (con su 4x1000 de ${formatPrice(gmf)}) vuelve a su cuenta.` : ' La plata vuelve a su cuenta.') : ''
-    if (!confirm(`¿Eliminar el gasto "${r.description}" por ${formatPrice(r.amount_cents + gmf)}?${back}`)) return
-    try {
-      const res = await fetch(`/api/operating-expenses/${r.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
-      const json = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(json?.error || 'No se pudo eliminar el gasto')
-      toast({ title: 'Gasto eliminado' })
-      fetchData()
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' })
-    }
+    if (await confirmAndDeleteExpense(r, accessToken, toast)) fetchData()
   }
 
   if (loading && !data) {
@@ -158,8 +111,6 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
 
   const monthName = MONTH_NAMES[data.month - 1].toLowerCase()
   const categories = Array.from(new Set([...EXPENSE_CATEGORIES, ...data.rows.map((r) => r.category)]))
-  const activeAccounts = data.accounts.filter((a) => a.active)
-  const note = form ? expenseCategoryNote(form.category, data.fixedConfig) : null
   const selectCls = 'rounded-lg border bg-background px-3 py-2 text-sm touch:h-11'
 
   return (
@@ -175,61 +126,16 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
 
       {/* Formulario registrar / editar */}
       {form && (
-        <div className="rounded-xl border border-primary/40 bg-card p-4 sm:p-6">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{form.id ? 'Editar gasto' : 'Registrar gasto'}</h2>
-            <Button variant="ghost" size="sm" className="rounded-lg touch:h-11" onClick={() => setForm(null)} aria-label="Cerrar"><X className="h-4 w-4" /></Button>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <label className="space-y-1 text-sm">
-              <span className="text-muted-foreground">Fecha</span>
-              <Input type="date" value={form.date} disabled={!!form.id} onChange={(e) => setForm({ ...form, date: e.target.value })} className="rounded-lg touch:h-11" />
-            </label>
-            <label className="space-y-1 text-sm lg:col-span-2">
-              <span className="text-muted-foreground">Descripción</span>
-              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ej: arriendo de noviembre" className="rounded-lg touch:h-11" />
-            </label>
-            <label className="space-y-1 text-sm">
-              <span className="text-muted-foreground">Categoría</span>
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={`${selectCls} w-full`}>
-                <option value="">Categoría…</option>
-                {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
-            <label className="space-y-1 text-sm">
-              <span className="text-muted-foreground">Monto</span>
-              <MoneyInput value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} placeholder="$ 0" className="rounded-lg touch:h-11" />
-            </label>
-            <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-2">
-              <span className="text-muted-foreground">Sale de la cuenta</span>
-              <select value={form.account_id} onChange={(e) => setForm({ ...form, account_id: e.target.value })} className={`${selectCls} w-full`}>
-                <option value="">Sin cuenta (no mueve saldos)</option>
-                {activeAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} — saldo {formatPrice(a.balance_cents)}</option>)}
-              </select>
-            </label>
-            <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
-              <Button className="rounded-lg touch:h-11 max-sm:flex-1" onClick={save} disabled={saving}>
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {form.id ? 'Guardar cambios' : 'Registrar'}
-              </Button>
-              <Button variant="ghost" className="rounded-lg touch:h-11" onClick={() => setForm(null)} disabled={saving}>Cancelar</Button>
-            </div>
-          </div>
-          <div className="mt-3 space-y-3">
-            <ExpenseGmfSummary
-              amountCents={Math.round((parseFloat(form.amount) || 0) * 100)}
-              paymentMethod={data.accounts.find((a) => a.id === form.account_id)?.payment_method}
-              hasAccount={!!form.account_id}
-              applyGmf={form.apply_gmf}
-              onApplyGmfChange={(v) => setForm({ ...form, apply_gmf: v })}
-            />
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">Observaciones (opcional)</span>
-              <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} maxLength={2000} placeholder="Algo más que quieras anotar de este gasto…" className="min-h-0 rounded-lg" />
-            </label>
-          </div>
-          {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
-          {form.id && <p className="mt-2 text-xs text-muted-foreground">La fecha de un gasto ya registrado no se cambia: si quedó en otro día, elimínalo y regístralo de nuevo.</p>}
-        </div>
+        <ExpenseForm
+          key={form.id || 'nuevo'}
+          initial={form}
+          accounts={data.accounts}
+          categories={categories}
+          fixedConfig={data.fixedConfig}
+          accessToken={accessToken}
+          onClose={() => setForm(null)}
+          onDone={fetchData}
+        />
       )}
 
       {/* Tarjetas */}
@@ -289,6 +195,9 @@ export function ExpensesMonthView({ year, month, accessToken, canEdit }: { year:
       <div className="rounded-xl border bg-card">
         <div className="p-4 pb-2 sm:px-6">
           <h2 className="text-lg font-semibold">Gastos de {monthName}</h2>
+          <p className="text-xs text-muted-foreground">
+            Aquí no salen los pagos de facturas a proveedores. Todo junto está en <Link href="/admin/cuentas?tab=gastos-generales" className="text-primary hover:underline">Cuentas → Gastos generales</Link>.
+          </p>
         </div>
         <div className="grid gap-2 px-4 pb-3 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           <label className="relative sm:col-span-2">

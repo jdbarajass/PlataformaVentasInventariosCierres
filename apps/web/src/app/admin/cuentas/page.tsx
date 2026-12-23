@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Trash2,
   HandCoins,
+  Receipt,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,6 +30,7 @@ import { useLatestRequest } from '@/lib/use-latest-request'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { expenseGmfCents } from '@/lib/finance/gmf'
 import { ExpenseGmfSummary } from '@/components/finanzas/expense-gmf-summary'
+import { GeneralExpensesView } from '@/components/finanzas/general-expenses-view'
 import { ReleaseDetailDialog, type ReleaseDetailRow, type ReleaseKind } from '@/components/admin/release-detail-dialog'
 
 interface Account {
@@ -95,7 +97,12 @@ const monthNames = [
 ]
 
 export default function CuentasPage() {
-  const [tab, setTab] = useState<'resumen' | 'movimientos' | 'cierres' | 'por-cobrar'>('resumen')
+  const [tab, setTab] = useState<'resumen' | 'movimientos' | 'gastos-generales' | 'cierres' | 'por-cobrar'>('resumen')
+  // Enlace directo desde Finanzas → Gastos (?tab=gastos-generales). Se lee una
+  // vez al abrir, igual que en Finanzas (sin useSearchParams ni Suspense).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'gastos-generales') setTab('gastos-generales')
+  }, [])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [movements, setMovements] = useState<AccountMovement[]>([])
   const [closures, setClosures] = useState<AccountClosure[]>([])
@@ -639,7 +646,7 @@ export default function CuentasPage() {
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">Cuentas</h1>
         <p className="text-sm text-muted-foreground sm:text-base">
-          Saldo por medio de pago, movimientos y cierre mensual
+          Saldo por medio de pago, movimientos, gastos generales y cierre mensual
         </p>
       </div>
 
@@ -651,6 +658,7 @@ export default function CuentasPage() {
           // usuario) — se oculta la pestaña, no solo el contenido, mismo
           // criterio que el menú lateral con las secciones adminOnly.
           ...(isReadOnlyAdmin ? [] : [{ id: 'movimientos', label: 'Movimientos', icon: History }]),
+          { id: 'gastos-generales', label: 'Gastos generales', icon: Receipt },
           { id: 'por-cobrar', label: 'Por Cobrar', icon: HandCoins },
           { id: 'cierres', label: 'Cierres', icon: Calendar },
         ].map((t) => (
@@ -1084,6 +1092,14 @@ export default function CuentasPage() {
               )}
             </div>
             </div>
+          )}
+
+          {tab === 'gastos-generales' && (
+            <GeneralExpensesView
+              accessToken={session?.access_token}
+              canEdit={isAdmin}
+              onChanged={() => { fetchAccounts(); fetchMovements() }}
+            />
           )}
 
           {tab === 'por-cobrar' && (

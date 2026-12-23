@@ -8,6 +8,7 @@ import type { InventoryInsights, ProductInsight } from './inventory-insights'
 import type { CashFlow, Payables, Receivables } from './cash-flow'
 import { FLOW_CONCEPT_LABEL } from './cash-flow'
 import { EXPENSE_CLASS_LABEL } from './expense-classes'
+import { GENERAL_CLASS_LABEL, GENERAL_SOURCE_LABEL, groupGeneralRows, type GeneralRow, type ManualAdjustment } from './general-expenses'
 import { MONTH_NAMES } from './format'
 
 const mm = (y: number, m: number) => `${MONTH_NAMES[m - 1]} ${y}`
@@ -444,5 +445,46 @@ export function expensesMonthReport(d: ExpensesMonthReportInput, brand: string):
       },
     ],
     notes: ['Retiros del dueño, inversiones y los pagos de gastos ya configurados como fijos sacan plata de las cuentas pero no restan la utilidad.'],
+  }
+}
+
+// ---------- Gastos generales (Cuentas) ----------
+
+/** `rows`: las que se ven en pantalla (con los filtros puestos). `month` null = todo el año. */
+export function generalExpensesReport(
+  d: { year: number; month: number | null; rows: GeneralRow[]; filtered: boolean; manualAdjustments: ManualAdjustment[] },
+  brand: string
+): ReportDoc {
+  const sum = (pick: (r: GeneralRow) => number) => d.rows.reduce((s, r) => s + pick(r), 0)
+  const group = (title: string, header: string, label: (r: GeneralRow) => string): ReportSection => ({
+    title,
+    columns: [{ header }, { header: 'Pagos', kind: 'number' }, { header: 'Total', kind: 'money' }],
+    rows: groupGeneralRows(d.rows, label).map((g) => [g.label, g.count, g.cents]),
+    totals: ['Total', d.rows.length, sum((r) => r.total_cents)],
+  })
+  return {
+    title: `${brand} — Gastos generales`,
+    subtitle: `${d.month ? mm(d.year, d.month) : `Año ${d.year}`}${d.filtered ? ' (con filtros)' : ''}`,
+    filename: `gastos_generales_${d.year}${d.month ? `_${String(d.month).padStart(2, '0')}` : ''}`,
+    sections: [
+      {
+        title: 'Gastos generales',
+        columns: [{ header: 'Fecha' }, { header: 'Concepto' }, { header: 'Categoría' }, { header: 'Tipo' }, { header: 'Cuenta' }, { header: 'De dónde' }, { header: 'Observaciones' }, { header: 'Valor', kind: 'money' }, { header: '4x1000', kind: 'money' }, { header: 'Total', kind: 'money' }],
+        rows: d.rows.map((r) => [r.date, r.concept, r.category, GENERAL_CLASS_LABEL[r.cls], r.account_name || 'Sin cuenta', GENERAL_SOURCE_LABEL[r.source], r.notes || '', r.base_cents, r.gmf_cents, r.total_cents]),
+        totals: ['Total', `${d.rows.length} pagos`, '', '', '', '', '', sum((r) => r.base_cents), sum((r) => r.gmf_cents), sum((r) => r.total_cents)],
+      },
+      group('Por categoría', 'Categoría', (r) => r.category),
+      group('Por cuenta', 'Cuenta', (r) => r.account_name || 'Sin cuenta'),
+      ...(d.manualAdjustments.length && !d.filtered
+        ? [{
+            title: 'Ajustes manuales',
+            columns: [{ header: 'Fecha' }, { header: 'Descripción' }, { header: 'Cuenta' }, { header: 'Monto', kind: 'money' as const }],
+            rows: d.manualAdjustments.map((m) => [m.date, m.description || '', m.account_name, m.amount_cents]),
+            totals: ['Total', '', '', d.manualAdjustments.reduce((s, m) => s + m.amount_cents, 0)],
+            note: 'No suman en los gastos generales: mezclan gastos con correcciones de saldo.',
+          }]
+        : []),
+    ],
+    notes: ['Incluye los gastos registrados y los pagos de facturas a proveedores. El 4x1000 va en la misma fila del pago que lo cobró.'],
   }
 }
