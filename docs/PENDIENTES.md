@@ -320,9 +320,12 @@ Cambiar el nombre en Supabase (Project Settings → General → Project name) es
 ## Respaldos y uso de los planes gratis (2026-11-26) — las dos tiendas
 
 Detalle en `docs/USO_Y_RESPALDOS.md`. Uso medido el 2026-11-26: todo por debajo del 6 % de los límites gratis.
-- [ ] Instalar PostgreSQL 17 (solo Command Line Tools) para tener `pg_dump`.
-- [ ] Crear `scripts/respaldo-bd.config.local` con la carpeta de la nube y las URL "Session pooler" de las dos bases.
-- [ ] Correr `scripts/respaldo-bd.ps1` y confirmar los dos `.dump` en la nube; programarlo (Programador de tareas).
+- [x] `pg_dump` 17 en el PC "ACER", versión portátil (2026-12-23).
+- [ ] `scripts/respaldo-bd.config.local`: la plantilla está creada en el PC "ACER" (2026-12-23); **falta la contraseña** de
+  cada base (el servidor ya está puesto). Sin eso no hay ningún respaldo.
+- [x] Destino: Google Drive, `Bakup Ventas\Backup supabase tiendas` (elegido por el usuario, 2026-12-23).
+- [x] Tarea diaria "Respaldo bases tiendas", 9:00 p. m., PC "ACER" (`scripts/programar-respaldo.ps1`, 2026-12-23).
+- [ ] Primera corrida real: confirmar los dos `.dump` en la nube.
 - [ ] Restauración de prueba en un proyecto aparte.
 - [x] Tarjeta en Vercel de YJBMOTOCOM: es solo para el dominio `yjbmotocom.com` (usuario, 2026-11-26).
 - [x] Vercel de YJBMOTOCOM: dirección de facturación completada por el usuario el 2026-11-26 (captura: el aviso

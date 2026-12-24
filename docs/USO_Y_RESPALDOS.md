@@ -95,10 +95,11 @@ conservando los últimos 30.
 
 Preparación (una sola vez por equipo):
 1. Instalar **PostgreSQL 17 — solo "Command Line Tools"** (instalador de postgresql.org/download/windows; desmarcar
-   el servidor). Trae `pg_dump` y `pg_restore`.
+   el servidor). Trae `pg_dump` y `pg_restore`. También sirve la versión portátil (zip de binarios de EnterpriseDB)
+   con su carpeta `bin` en `%LOCALAPPDATA%\Programs\pgsql17\` (así está en el PC "ACER" desde el 2026-12-23).
 2. Crear `scripts\respaldo-bd.config.local` (no se sube a GitHub porque `*.local` está en `.gitignore`):
    ```
-   DESTINO=C:\Users\JJBarajas\OneDrive\Respaldos-Tiendas
+   DESTINO=C:\Users\<USUARIO>\OneDrive\Respaldos-Tiendas
    GUARDAR=30
    YBMOTOCOM=<URL "Session pooler" de Supabase YBMOTOCOM con la contraseña>
    YJBMOTOCOM=<URL "Session pooler" de Supabase YJBMOTOCOM con la contraseña>
@@ -107,7 +108,16 @@ Preparación (una sola vez por equipo):
    la contraseña de la base (si no se sabe: Project Settings → Database → Reset database password; ojo, si alguna
    otra cosa usa esa contraseña hay que actualizarla también).
 3. Correr: `powershell -ExecutionPolicy Bypass -File scripts\respaldo-bd.ps1`.
-4. Opcional: programarlo con el Programador de tareas de Windows (por ejemplo, cada noche).
+4. Programarlo cada noche: `powershell -ExecutionPolicy Bypass -File scripts\programar-respaldo.ps1` (9:00 p. m.;
+   `-Hora 20:30` la cambia, `-Quitar` borra la tarea "Respaldo bases tiendas"). Si el PC estaba apagado, corre al
+   volver a encenderlo e iniciar sesión. Con un solo PC basta: el script respalda las dos tiendas.
+
+Cada archivo se comprueba al terminar (que se pueda leer y traiga tablas y usuarios). Si algo falla reintenta hasta 3
+veces y muestra una ventana de aviso; el historial queda en `<DESTINO>\respaldos.log`.
+En el PC "ACER" se guardan en Google Drive: `G:\Mi unidad\3) Locales\YBMotocom\Bakup Ventas\Backup supabase tiendas\<TIENDA>\`.
+Servidores (Session pooler): YBMOTOCOM `aws-0-us-east-1`, YJBMOTOCOM `aws-1-us-east-1`.
+**La carpeta tiene que estar sincronizando con la nube** (Google Drive u OneDrive abierto y con sesión): si no, la copia solo existe en
+ese PC. Los archivos llevan datos de clientes y usuarios: usar una nube propia del negocio, no la de la universidad.
 
 Las fotos de productos son aparte (bucket `product-images`); hoy pesan poco (≤ 2 MB) y se pueden volver a subir.
 
