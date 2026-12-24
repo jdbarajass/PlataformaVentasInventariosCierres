@@ -30,9 +30,13 @@ Probado: auditoría de la base 67/67, 410 pruebas, `tsc` y lint.
 - [x] Subido en los dos repos (YBMOTOCOM `31884d2` y `318b983`; YJBMOTOCOM el 2026-12-23).
 - [x] YJBMOTOCOM: revisión de los últimos 60 días hecha el 2026-12-23 (SQL original sobre una copia de los datos):
   11 casos; 0 ventas del catálogo sin descontar, 0 tallas descuadradas, 0 cambios a medias.
-- [ ] YJBMOTOCOM: el usuario revisa si son ventas repetidas `YJBM-20261222-0349`/`-8843` (CASCO XTRONG 820 M, $310.000 y
-  $333.000) y `YJBM-20261109-1545`/`-1865` (FREEDCONN KYV2, $170.000 Addi cada una): mismo minuto, había 1 unidad.
-- [ ] YBMOTOCOM: correr `scripts/revision-ventas-sin-descontar.sql` en su SQL Editor y revisar lo que salga.
+- [x] YJBMOTOCOM (2026-12-23): la venta `YJBM-20261222-8843` (CASCO XTRONG 820 M, $333.000) estaba repetida y el usuario
+  la canceló; verificado: Efectivo devolvió $333.000 y el stock quedó en 0. Las dos del FREEDCONN KYV2 del 09/11, según
+  el usuario, cree que son reales: se dejan.
+- [x] YBMOTOCOM: el usuario corrió la revisión el 2026-12-23 (JSON): 16 líneas, 19 unidades, todas "vendido con más
+  unidades de las que decía el sistema"; 0 fuera de catálogo, 0 sin movimiento, 0 descuadres, 0 cambios a medias.
+- [ ] YBMOTOCOM: contar a mano y ajustar si no cuadra: INTERCOMUNICADOR Q58 (7 u.), CASCO XSPORT M67 (M 3, L 1, XL 1),
+  DIADEMA 5 PINES (4), CASCO XONE ABATIBLE L (1), CASCO XSPORT 166 S (1). El ICH 451 CAMALEÓN del 01/12 ya se corrigió.
 - [ ] Probar en vivo: un cambio de talla; agregar talla a un producto sin tallas con stock (debe avisar).
 - Por decidir: la hoja "Cuentas" del importador de Excel pisa los saldos (mismo problema, con plata); en la tienda
   online, confirmar el pago a mano y que después llegue el webhook descuenta dos veces.
